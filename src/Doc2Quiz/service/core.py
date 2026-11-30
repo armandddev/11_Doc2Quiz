@@ -187,6 +187,11 @@ def generate_qcm_question(
     context_block = (
         "[HISTORIQUE DES RETOURS DE L'ENSEIGNANT]\n"
         f"{context_summary.strip()}\n\n"
+        "Applique ensemble les exigences compatibles et seulement celles qui "
+        "correspondent clairement au contexte de cette question. Si l'historique "
+        "signale des consignes incompatibles sans résolution, ne tente pas de "
+        "les satisfaire simultanément : privilégie la cohérence avec le texte "
+        "source et n'invente pas de règle pour trancher.\n\n"
         if context_summary and context_summary.strip()
         else ""
     )

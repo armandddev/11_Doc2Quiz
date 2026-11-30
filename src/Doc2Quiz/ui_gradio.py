@@ -23,10 +23,7 @@ from auth import update_user_profile, delete_user_account
 from db import get_db, init_indexes
 
 from storage.generation_storage import save_generation, append_questions
-from service.context_summary_service import (
-    get_summary_for_generation,
-    refresh_context_summary,
-)
+from service.context_summary_service import get_summary_for_generation
 from Doc2Quiz.storage.feedback_storage import save_feedback
 from service.context_summary_service import schedule_context_summary_refresh
 from shared.logging import get_logger
@@ -64,11 +61,7 @@ async def on_generate_qcm_and_display(app_context):
         context_summary = None
         if app_context.is_authenticated:
             user_id = str(app_context.user.user_id)
-            try:
-                context_summary = await refresh_context_summary(user_id)
-            except Exception:
-                _logger.exception("Rafraîchissement du résumé échoué")
-                context_summary = await get_summary_for_generation(user_id)
+            context_summary = await get_summary_for_generation(user_id)
         questions = await asyncio.to_thread(
             app_context.generate_qcm,
             app_context.pending_file,
@@ -159,11 +152,7 @@ async def on_add_questions(questions, selected_sections, app_context):
         context_summary = None
         if app_context.is_authenticated:
             user_id = str(app_context.user.user_id)
-            try:
-                context_summary = await refresh_context_summary(user_id)
-            except Exception:
-                _logger.exception("Rafraîchissement du résumé échoué")
-                context_summary = await get_summary_for_generation(user_id)
+            context_summary = await get_summary_for_generation(user_id)
         expanded = await asyncio.to_thread(
             expand_qcm,
             questions,

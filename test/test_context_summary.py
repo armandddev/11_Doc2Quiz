@@ -44,6 +44,30 @@ def test_prompt_resume_contient_50_retours_et_reste_limite(monkeypatch):
     assert "5 à 10 lignes maximum" in prompt
 
 
+def test_prompt_resume_preserve_contexte_et_signale_les_conflits():
+    prompt = build_summary_prompt(
+        [
+            {
+                "contenu": "Les réponses doivent être des nombres entiers.",
+                "type": "correction",
+                "date": "2026-11-29T10:00:00+00:00",
+            },
+            {
+                "contenu": "Les réponses doivent comporter des décimales.",
+                "type": "correction",
+                "date": "2026-11-30T10:00:00+00:00",
+            },
+        ]
+    )
+
+    assert "type=correction" in prompt
+    assert "date=2026-11-29T10:00:00+00:00" in prompt
+    assert "date=2026-11-30T10:00:00+00:00" in prompt
+    assert "contraintes qui peuvent se cumuler" in prompt
+    assert "conflits qui restent à clarifier" in prompt
+    assert "Ne considère une consigne récente comme un remplacement" in prompt
+
+
 def test_refresh_resume_stocke_50_retours(monkeypatch):
     feedbacks = [{"contenu": f"Retour numéro {index}"} for index in range(51)]
     llm = FakeLLM(
@@ -104,3 +128,4 @@ def test_nouveau_retour_apparait_dans_le_prompt_injecte(monkeypatch):
         "Tu es un enseignant expert"
     )
     assert "distracteurs non évidents" in prompt
+    assert "ne tente pas de les satisfaire simultanément" in prompt

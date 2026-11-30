@@ -1,4 +1,5 @@
 import asyncio
+from datetime import date, datetime
 
 from Doc2Quiz.ollama_client import OllamaWrapper
 from shared.logging import get_logger
@@ -13,7 +14,13 @@ logger = get_logger("context_summary_service")
 
 SUMMARY_INSTRUCTION = (
     "À partir de ces retours, produis un résumé concis des erreurs récurrentes "
-    "et des attentes de cet enseignant."
+    "et des attentes de cet enseignant. Regroupe les consignes compatibles, "
+    "mais ne fusionne jamais des consignes incompatibles comme si elles "
+    "s'appliquaient simultanément. Ne qualifie pas de contradiction des "
+    "contraintes qui peuvent se cumuler. Distingue les exigences selon leur "
+    "contexte lorsqu'il est explicite. Ne considère une consigne récente comme "
+    "un remplacement d'une ancienne que si le retour le dit clairement ; "
+    "sinon, signale le conflit comme non résolu."
 )
 SUMMARY_MAX_CHARS = 2400
 
@@ -24,17 +31,34 @@ def limit_summary(summary: str) -> str:
 
 def build_summary_prompt(feedbacks: list[dict]) -> str:
     """Construit le prompt à partir de tous les contenus disponibles."""
-    # Récupére les commentaires valides
-    contents = "\n".join(
-        f"- {feedback['contenu'].strip()}"
-        for feedback in feedbacks
-        if isinstance(feedback.get("contenu"), str)
-        and feedback["contenu"].strip()
-    )
+    contents = []
+    for feedback in feedbacks:
+        content = feedback.get("contenu")
+        if not isinstance(content, str) or not content.strip():
+            continue
+
+        metadata = []
+        feedback_type = feedback.get("type")
+        if isinstance(feedback_type, str) and feedback_type.strip():
+            metadata.append(f"type={feedback_type.strip()}")
+
+        feedback_date = feedback.get("date")
+        if isinstance(feedback_date, (datetime, date)):
+            metadata.append(f"date={feedback_date.isoformat()}")
+        elif isinstance(feedback_date, str) and feedback_date:
+            metadata.append(f"date={feedback_date}")
+
+        label = f" [{'; '.join(metadata)}]" if metadata else ""
+        contents.append(f"-{label} {content.strip()}")
+
+    content_lines = "\n".join(contents)
     return (
         f"{SUMMARY_INSTRUCTION}\n"
-        "Résume-les en 5 à 10 lignes maximum, sans introduction ni commentaire.\n\n"
-        f"Retours de l'enseignant :\n{contents}"
+        "Résume-les en 5 à 10 lignes maximum, sans introduction ni commentaire. "
+        "Fais ressortir les règles générales compatibles, les règles liées à un "
+        "contexte précis et, séparément, les conflits qui restent à clarifier. "
+        "N'invente pas de contexte ni de règle de priorité.\n\n"
+        f"Retours de l'enseignant :\n{content_lines}"
     )
 
 
