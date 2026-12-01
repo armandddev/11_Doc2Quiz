@@ -4,6 +4,8 @@
 
 La page « Mon profil » permet à l'utilisateur de consulter les informations associées à son compte et son activité dans Doc2Quiz.
 
+![Formulaire de connexion](../assets/profil.png)
+
 ## Accéder au profil
 
 1. Depuis la page d'accueil, cliquer sur le bouton « Mon profil ».

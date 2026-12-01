@@ -4,6 +4,8 @@
 
 La création de compte permet à un utilisateur ne possédant pas de compte d'accéder à un formulaire permettant de s'inscrire pour accéder aux fonctionnalités qui seront associées prochainement
 
+![Formulaire d'inscription](../assets/inscription.png)
+
 ## Créer un compte
 
 1. Saisir un nom ainsi qu'un prénom 

@@ -1,7 +1,10 @@
 from pathlib import Path
 import asyncio
 import gradio as gr
+import html
 from service.auth_service import handle_login, handle_register
+from service.import_service import import_qcm_from_file
+from service.qcm_parser import QcmImportError
 from context import AppContext, Role, UserContext
 from zoneinfo import ZoneInfo
 from bson import ObjectId
@@ -18,18 +21,26 @@ from Doc2Quiz.ollama_client import OllamaWrapper
 from pages.page_exportQCM import render_exportQCM
 from pages.page_trainingQuiz import render_training_quiz
 from pages.page_quizResult import render_quiz_result
-from pages.page_profil import render_profil
+from pages.page_profil import render_profil, render_context_html
 from auth import update_user_profile, delete_user_account
 from db import get_db, init_indexes
-
-# US-22 : persistance des retours enseignant
-from service.feedback_service import (
-    reject_generation,
-    correct_question,
-    rate_question,
+from storage.generation_storage import (
+    save_generation,
+    append_questions,
+    get_generations_for_user,
+    get_questions_for_generation,
 )
-from storage.generation_storage import save_generation, append_questions
+from service.context_summary_service import (
+    get_context_overview,
+    get_summary_for_generation,
+    reset_context,
+    schedule_context_summary_refresh,
+)
+from Doc2Quiz.storage.feedback_storage import save_feedback
+from service.history_service import ALL, build_page, document_choices, filter_generations
 from shared.logging import get_logger
+
+
 
 _logger = get_logger("ui_gradio")
 
@@ -59,13 +70,17 @@ def on_go_to_qcm(file, revision, difficulty, app_context):
     )
 
 
-# US-22 : version async — persiste la génération et ses questions si connecté
 async def on_generate_qcm_and_display(app_context):
     try:
+        context_summary = None
+        if app_context.is_authenticated:
+            user_id = str(app_context.user.user_id)
+            context_summary = await get_summary_for_generation(user_id)
         questions = await asyncio.to_thread(
             app_context.generate_qcm,
             app_context.pending_file,
             revision=app_context.pending_revision,
+            context_summary=context_summary,
         )
         app_context.sections = questions
         html = render_qcm_html(questions)
@@ -86,11 +101,8 @@ async def on_generate_qcm_and_display(app_context):
             questions,
             gr.update(choices=section_choices(questions), value=[]),
             app_context,
-            gr.update(choices=[], value=None),  # feedback_question_selector
-            gr.update(visible=False),            # feedback_panel
         )
 
-    # US-22 : persistance si l'utilisateur est authentifié
     if app_context.is_authenticated:
         try:
             doc_name = ""
@@ -120,8 +132,6 @@ async def on_generate_qcm_and_display(app_context):
         questions,
         gr.update(choices=section_choices(questions), value=[]),
         app_context,
-        gr.update(choices=q_choices, value=q_choices[0][1] if q_choices else None),
-        gr.update(visible=show_feedback),
     )
 
 
@@ -150,10 +160,13 @@ def section_choices(questions: list[dict]) -> list[tuple[str, str]]:
     return choices
 
 
-# US-22 : version async — persiste aussi les nouvelles questions
 async def on_add_questions(questions, selected_sections, app_context):
     """Ajoute deux questions par section, persiste les nouvelles, actualise l'aperçu."""
     try:
+        context_summary = None
+        if app_context.is_authenticated:
+            user_id = str(app_context.user.user_id)
+            context_summary = await get_summary_for_generation(user_id)
         expanded = await asyncio.to_thread(
             expand_qcm,
             questions,
@@ -161,9 +174,9 @@ async def on_add_questions(questions, selected_sections, app_context):
             level=app_context.pending_difficulty,
             revision=app_context.pending_revision,
             selected_sections=selected_sections or None,
+            context_summary=context_summary,
         )
 
-        # US-22 : persister les nouvelles questions
         new_questions = [q for q in expanded if q.get("is_new")]
         if new_questions and app_context.is_authenticated and app_context.generation_id:
             try:
@@ -210,7 +223,6 @@ def route_after_generate(app_context: AppContext):
             gr.update(visible=False),
             gr.update(visible=False),
             gr.update(visible=True),
-            gr.update(visible=False),  # feedback_panel
         )
     if not app_context.is_teacher:
         return (
@@ -219,7 +231,6 @@ def route_after_generate(app_context: AppContext):
             gr.update(visible=True),
             gr.update(visible=False),
             gr.update(visible=False),
-            gr.update(visible=False),  # feedback_panel
         )
     return (
         gr.update(visible=False),
@@ -227,7 +238,6 @@ def route_after_generate(app_context: AppContext):
         gr.update(visible=False),
         gr.update(visible=True),
         gr.update(visible=False),
-        gr.update(visible=False),  # feedback_panel
     )
 
 
@@ -434,7 +444,7 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
 
     register_view, reg_name, reg_fname, reg_email, reg_pwd, btn_register, btn_to_login = render_register_page()
     sign_in_container, si_email, si_pwd, btn_login, btn_goto_register = render_sign_in_page()
-    revisionEtudiant_container, btn_export_student, btn_training, btn_profil_ChoiceEtudiant = render_choiceEtudiant()
+    revisionEtudiant_container, btn_export_student, btn_training, btn_profil_ChoiceEtudiant, student_preview_html = render_choiceEtudiant()
     (
         choiceTeacher_container,
         btn_export_teacher,
@@ -447,7 +457,7 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
         save_question_button,
         modification_status,
     ) = render_choiceTeacher()
-    exportQCM_container, btn_exportPDF, btn_confirm_export, btn_profil_exportQCM = render_exportQCM()
+    exportQCM_container, btn_exportPDF, btn_confirm_export, btn_profil_exportQCM, export_preview_html = render_exportQCM()
     training_quiz_container, btn_quit, question_header_html, qcm_block, qcm_radio, free_text_block, free_text_input, btn_validate, feedback_html, btn_profil_trainingQuiz = render_training_quiz()
     (
        profil_container,
@@ -466,45 +476,16 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
        edit_pwd,
        btn_save_profile,
        btn_cancel_edit,
+       history,
+       context,
    ) = render_profil()
 
-    # ── Panel retours enseignant (US-22) ──────────────────────────────────
-    with gr.Column(visible=False) as feedback_panel:
-        gr.Markdown("## Retours sur le QCM")
+    async def notify_saved(ctx: AppContext):
+        if ctx.generation_id:
+            gr.Info("Le QCM est bien sauvegardé dans votre profil.")
+        else:
+            gr.Warning("Le QCM n'a pas pu être sauvegardé.")
 
-        # Rejet global
-        with gr.Group():
-            gr.Markdown("### 🗑️ Rejeter le QCM entier")
-            reject_reason_input = gr.Textbox(
-                placeholder="Motif du rejet (obligatoire)…",
-                label="Motif",
-                lines=2,
-            )
-            btn_reject_qcm = gr.Button("Rejeter ce QCM", variant="stop")
-            reject_status = gr.Markdown()
-
-        gr.Markdown("---")
-
-        # Retour par question
-        with gr.Group():
-            gr.Markdown("### ✏️ Retour par question")
-            feedback_question_selector = gr.Dropdown(
-                label="Sélectionner une question",
-                choices=[],
-                value=None,
-            )
-            with gr.Row():
-                btn_thumbs_up   = gr.Button("👍 Bonne question", scale=1)
-                btn_thumbs_down = gr.Button("👎 À retravailler", scale=1)
-            rating_status = gr.Markdown()
-            correction_q_input = gr.Textbox(
-                placeholder="Correction ou remarque sur cette question…",
-                label="Correction libre",
-                lines=3,
-            )
-            btn_save_correction_q = gr.Button("💾 Enregistrer la correction", variant="primary")
-            correction_q_status = gr.Markdown()
-    # ── Fin panel retours ─────────────────────────────────────────────────
 
     btn_to_login.click(
         fn=lambda: (gr.update(visible=False), gr.update(visible=True)),
@@ -538,8 +519,6 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
             quiz_questions_state,
             section_selector,
             app_state,
-            feedback_question_selector,  # US-22
-            feedback_panel,              # US-22
         ],
     )
 
@@ -552,22 +531,45 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
             section_selector,
             app_state,
             expansion_status,
-            feedback_question_selector,  # US-22
         ],
     )
 
     # Appliquer une correction sur une question 
-    def appliquer_correction_question(questions, question_index, erreur):
+    async def appliquer_correction_question(app_context, questions, question_index, erreur):
         if not questions:
             return "", questions, "", "Aucune question disponible."
         if not erreur or not erreur.strip():
             return "", questions, "", "Veuillez préciser une modification."
 
-        updated_questions, _, _, _, message = enregistrer_modification(
+        updated_questions, _, _, _, message = await asyncio.to_thread(
+            enregistrer_modification,
             questions,
             question_index,
             erreur,
         )
+
+        if app_context and app_context.is_authenticated:
+            try:
+                feedback_id = await save_feedback(
+                    user_id=app_context.user.user_id,
+                    generation_id=app_context.generation_id or "",
+                    feedback_type="correction",
+                    contenu=erreur.strip(),
+                    question_id=(
+                        questions[question_index].get("_id")
+                        if 0 <= question_index < len(questions)
+                        else None
+                    ),
+                )
+                _logger.info(
+                    "Correction ciblée stockée | user=%s feedback=%s",
+                    app_context.user.user_id,
+                    feedback_id,
+                )
+                schedule_context_summary_refresh(app_context.user.user_id)
+            except Exception as exc:
+                _logger.warning("Stockage du retour ciblé échoué : %s", exc)
+
         return (
             gr.update(value=render_qcm_html(
                 updated_questions,
@@ -581,7 +583,7 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
 
     btn_submit_correction.click(
         fn=appliquer_correction_question,
-        inputs=[quiz_questions_state, current_index, correction_input],
+        inputs=[app_state, quiz_questions_state, current_index, correction_input],
         outputs=[
             qcm_html_out,
             quiz_questions_state,
@@ -596,7 +598,6 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
             gr.update(visible=False),
             gr.update(visible=True),
             gr.update(visible=False),
-            gr.update(visible=False),  # feedback_panel
         ),
         inputs=None,
         outputs=[
@@ -604,9 +605,17 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
             generateQCM_container,
             loading_section,
             qcm_section,
-            feedback_panel,  # US-22
         ],
     )
+
+    def show_export_preview(questions):
+        if not questions:
+            return "<p style='text-align:center;color:#888'>Aucun QCM à afficher.</p>"
+        return (
+            "<div style='max-height:520px;overflow-y:auto;'>"
+            + render_qcm_html(questions, current_index=None)
+            + "</div>"
+        )
 
     export_io = dict(
         inputs=[btn_exportPDF, quiz_questions_state, app_state],
@@ -617,13 +626,36 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
         fn=lambda: (gr.update(visible=False), gr.update(visible=True)),
         inputs=None,
         outputs=[revisionEtudiant_container, exportQCM_container]
-    ).then(fn=prepare_export, **export_io)
+    ).then(
+        fn=show_export_preview,
+        inputs=[quiz_questions_state],
+        outputs=[export_preview_html],
+    ).then(
+        fn=prepare_export,
+        **export_io
+    ).then(
+        fn=notify_saved,
+        inputs=[app_state],
+        outputs=None
+    )
+
 
     btn_export_teacher.click(
         fn=lambda: (gr.update(visible=False), gr.update(visible=True)),
         inputs=None,
         outputs=[choiceTeacher_container, exportQCM_container]
-    ).then(fn=prepare_export, **export_io)
+    ).then(
+        fn=show_export_preview,
+        inputs=[quiz_questions_state],
+        outputs=[export_preview_html],
+    ).then(
+        fn=prepare_export,
+        **export_io
+    ).then(
+        fn=notify_saved,
+        inputs=[app_state],
+        outputs=None
+    )
 
     btn_exportPDF.change(fn=prepare_export, **export_io)
 
@@ -638,14 +670,54 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
         (btn_profil_trainingQuiz,   training_quiz_container),
     ]
 
+    history_outputs = [
+        history.table, history.page_label, history.page_state, history.ids_state,
+        history.selected_state, history.selected_label, history.btn_open,
+        history.btn_prev, history.btn_next, history.status, history.filter_document,
+    ]
+    history_filters = [history.filter_document, history.filter_from, history.filter_to]
+
+    async def history_view(ctx, page, document=ALL, date_from="", date_to=""):
+        hint = "Cliquez sur une ligne pour la sélectionner."
+        if not ctx or not ctx.user:
+            return (
+                [], "Aucun QCM enregistré.", 1, [], None, hint,
+                gr.update(interactive=False), gr.update(interactive=False),
+                gr.update(interactive=False), "",
+                gr.update(choices=[("Tous les supports", ALL)], value=ALL),
+            )
+        all_gens = await get_generations_for_user(ctx.user.user_id)
+        try:
+            filtered, msg = filter_generations(all_gens, document, date_from, date_to), ""
+        except ValueError as exc:
+            filtered, msg = all_gens, f"❌ {exc}"
+        rows, ids, page, label, has_prev, has_next = build_page(filtered, page)
+        return (
+            rows, label, page, ids, None, hint,
+            gr.update(interactive=False),
+            gr.update(interactive=has_prev), gr.update(interactive=has_next),
+            msg,
+            gr.update(choices=document_choices(all_gens), value=document),
+        )
+
+    context_outputs = [context.container, context.summary_html, context.status]
+
+    async def context_view(ctx):
+        if not ctx or not ctx.is_authenticated:
+            return gr.update(visible=False), render_context_html({}), ""
+        overview = await get_context_overview(str(ctx.user.user_id))
+        return gr.update(visible=True), render_context_html(overview), ""
+
     async def go_to_profil(ctx):
         t_html, u_html, h_html = await update_profile_view(ctx)
+        view = await history_view(ctx, 1)
+        ctx_view = await context_view(ctx)
         return (
             gr.update(visible=False),
             gr.update(visible=True),
-            t_html,
-            u_html,
-            h_html,
+            t_html, u_html, h_html,
+            *view,
+            *ctx_view,
         )
 
     for btn, current_page in profil_navigation:
@@ -658,8 +730,103 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
                 profil_title_html,
                 user_info_html,
                 history_info_html,
+                *history_outputs,
+                *context_outputs,
             ],
         )
+
+    async def on_history_filter(ctx, document, d_from, d_to):
+        return await history_view(ctx, 1, document, d_from, d_to)
+
+    async def on_history_reset(ctx):
+        view = await history_view(ctx, 1)
+        return (*view, "", "")
+
+    async def on_history_prev(ctx, page, document, d_from, d_to):
+        return await history_view(ctx, page - 1, document, d_from, d_to)
+
+    async def on_history_next(ctx, page, document, d_from, d_to):
+        return await history_view(ctx, page + 1, document, d_from, d_to)
+
+    def on_history_select(ids, evt: gr.SelectData):
+        row = evt.index[0]
+        if row >= len(ids):
+            return gr.skip(), gr.skip(), gr.skip()
+        support = evt.row_value[1] if evt.row_value else ""
+        return ids[row], f"Sélectionné : **{support}**", gr.update(interactive=True)
+
+    async def on_open_saved_qcm(ctx, generation_id):
+        if not ctx or not ctx.user or not generation_id:
+            return ctx, gr.skip(), gr.update(), gr.update(), "⚠️ Sélectionnez d'abord un QCM."
+        questions = await get_questions_for_generation(generation_id, ctx.user.user_id)
+        if questions is None:
+            return ctx, gr.skip(), gr.update(), gr.update(), "⛔ Accès refusé ou QCM introuvable."
+        ctx.generation_id = generation_id
+        ctx.sections = questions
+        return ctx, questions, gr.update(visible=False), gr.update(visible=True), ""
+
+    history.btn_apply.click(
+        fn=on_history_filter,
+        inputs=[app_state, *history_filters],
+        outputs=history_outputs,
+    )
+    history.btn_reset.click(
+        fn=on_history_reset,
+        inputs=[app_state],
+        outputs=[*history_outputs, history.filter_from, history.filter_to],
+    )
+    history.btn_prev.click(
+        fn=on_history_prev,
+        inputs=[app_state, history.page_state, *history_filters],
+        outputs=history_outputs,
+    )
+    history.btn_next.click(
+        fn=on_history_next,
+        inputs=[app_state, history.page_state, *history_filters],
+        outputs=history_outputs,
+    )
+    history.table.select(
+        fn=on_history_select,
+        inputs=[history.ids_state],
+        outputs=[history.selected_state, history.selected_label, history.btn_open],
+    )
+    history.btn_open.click(
+        fn=on_open_saved_qcm,
+        inputs=[app_state, history.selected_state],
+        outputs=[app_state, quiz_questions_state, profil_container,
+                 exportQCM_container, history.status],
+    ).then(
+        fn=show_export_preview,
+        inputs=[quiz_questions_state],
+        outputs=[export_preview_html],
+    ).then(fn=prepare_export, **export_io)
+
+    async def on_import_qcm(ctx, file):
+        skip_all = [gr.skip()] * len(history_outputs)
+        if not ctx or not ctx.user:
+            return ("⚠️ Connectez-vous pour importer un QCM.", *skip_all, gr.skip())
+        if file is None:
+            return ("⚠️ Choisissez d'abord un fichier.", *skip_all, gr.skip())
+        try:
+            result = await import_qcm_from_file(ctx.user.user_id, file)
+        except QcmImportError as exc:
+            return (f"❌ {html.escape(str(exc))}", *skip_all, gr.skip())
+        except Exception as exc:
+            _logger.warning("Import échoué : %s", exc)
+            return ("❌ Erreur inattendue pendant l'import.", *skip_all, gr.skip())
+
+        msg = f"✅ QCM importé : {len(result.questions)} question(s)."
+        if result.warnings:
+            details = "<br>".join(html.escape(w) for w in result.warnings)
+            msg += f"<br>⚠️ {len(result.warnings)} question(s) ignorée(s) :<br>{details}"
+        view = await history_view(ctx, 1)
+        return (msg, *view, None)
+
+    history.btn_import.click(
+        fn=on_import_qcm,
+        inputs=[app_state, history.import_file],
+        outputs=[history.import_status, *history_outputs, history.import_file],
+    )
 
     def on_start_training(type_rev):
         data = get_template_quiz(type_rev or "Questions de cours")
@@ -680,6 +847,10 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
             quiz_questions_state, quiz_index_state,
             question_header_html, qcm_block, qcm_radio, free_text_block, free_text_input,
         ]
+    ).then(
+        fn=notify_saved,
+        inputs=[app_state],
+        outputs=None
     )
 
     def check_register_fields(n, fn, e, p):
@@ -717,7 +888,6 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
             revisionEtudiant_container,
             choiceTeacher_container,
             sign_in_container,
-            feedback_panel,  # US-22
         ],
     )
 
@@ -734,15 +904,52 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
         ],
     )
 
+    btn_generate_ok.click(
+        fn=show_export_preview,
+        inputs=[quiz_questions_state],
+        outputs=[student_preview_html],
+    )
+
     question_selector.change(
         fn=charger_question_editeur,
         inputs=[quiz_questions_state, question_selector],
         outputs=[question_input, options_input, answer_input],
     )
 
+    async def save_existing_corrections(app_context, questions, corrections):
+        _logger.info(
+            "Clic correction IA | authentifie=%s correction_vide=%s",
+            bool(app_context and app_context.is_authenticated),
+            not bool(corrections and corrections.strip()),
+        )
+        if app_context and app_context.is_authenticated and corrections and corrections.strip():
+            try:
+                feedback_id = await save_feedback(
+                    user_id=app_context.user.user_id,
+                    generation_id=app_context.generation_id or "",
+                    feedback_type="correction",
+                    contenu=corrections.strip(),
+                    question_id=None,
+                )
+                _logger.info(
+                    "Correction stockée | user=%s feedback=%s",
+                    app_context.user.user_id,
+                    feedback_id,
+                )
+                schedule_context_summary_refresh(app_context.user.user_id)
+            except Exception as exc:
+                _logger.warning("Stockage du retour de correction échoué : %s", exc)
+
+        updated, question, options, answer, message = await asyncio.to_thread(
+            enregistrer_modifications,
+            questions,
+            corrections,
+        )
+        return updated, question, options, answer, message
+
     save_question_button.click(
-        fn=enregistrer_modifications,
-        inputs=[quiz_questions_state, error_input],
+        fn=save_existing_corrections,
+        inputs=[app_state, quiz_questions_state, error_input],
         outputs=[
             quiz_questions_state,
             question_input,
@@ -947,81 +1154,37 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
         }""",
     )
 
-    # ── Wiring feedback (US-22) ───────────────────────────────────────────
+    context_confirmation = gr.Checkbox(value=False, visible=False)
 
-    async def on_reject_qcm(app_context, motif):
-        if not app_context.is_authenticated:
-            return gr.update(value="⚠️ Connectez-vous pour enregistrer un retour.")
-        if not app_context.generation_id:
-            return gr.update(value="⚠️ Aucune génération active.")
+    async def on_reset_context(ctx: AppContext, confirmed: bool):
+        if not confirmed:
+            return gr.skip(), gr.skip()
+        if not ctx or not ctx.is_authenticated:
+            return gr.skip(), "❌ Vous devez être connecté pour réinitialiser votre contexte."
+        user_id = str(ctx.user.user_id)
         try:
-            await reject_generation(
-                user_id=app_context.user.user_id,
-                generation_id=app_context.generation_id,
-                motif=motif,
-            )
-            return gr.update(value="✅ Rejet enregistré.")
-        except ValueError as exc:
-            return gr.update(value=f"❌ {exc}")
+            deleted = await reset_context(user_id, confirmed=confirmed)
+        except Exception as exc:
+            _logger.warning("Réinitialisation du contexte échouée : %s", exc)
+            return gr.skip(), f"❌ Réinitialisation impossible : {exc}"
+        overview = await get_context_overview(user_id)
+        return (
+            render_context_html(overview),
+            f"✅ Contexte réinitialisé ({deleted} retour{'s' if deleted > 1 else ''} supprimé{'s' if deleted > 1 else ''}).",
+        )
 
-    btn_reject_qcm.click(
-        fn=on_reject_qcm,
-        inputs=[app_state, reject_reason_input],
-        outputs=[reject_status],
-    )
-
-    async def on_rate(app_context, question_id, rating):
-        if not app_context.is_authenticated:
-            return gr.update(value="⚠️ Connectez-vous pour noter.")
-        if not app_context.generation_id:
-            return gr.update(value="⚠️ Aucune génération active.")
-        if not question_id:
-            return gr.update(value="⚠️ Sélectionnez d'abord une question.")
-        try:
-            await rate_question(
-                user_id=app_context.user.user_id,
-                generation_id=app_context.generation_id,
-                question_id=str(question_id),
-                rating=rating,
-            )
-            label = "👍 enregistré" if rating == "thumbs_up" else "👎 enregistré"
-            return gr.update(value=f"✅ {label}.")
-        except ValueError as exc:
-            return gr.update(value=f"❌ {exc}")
-
-    btn_thumbs_up.click(
-        fn=lambda ctx, qid: on_rate(ctx, qid, "thumbs_up"),
-        inputs=[app_state, feedback_question_selector],
-        outputs=[rating_status],
-    )
-    btn_thumbs_down.click(
-        fn=lambda ctx, qid: on_rate(ctx, qid, "thumbs_down"),
-        inputs=[app_state, feedback_question_selector],
-        outputs=[rating_status],
-    )
-
-    async def on_save_correction_q(app_context, question_id, correction):
-        if not app_context.is_authenticated:
-            return gr.update(value="⚠️ Connectez-vous pour corriger.")
-        if not app_context.generation_id:
-            return gr.update(value="⚠️ Aucune génération active.")
-        if not question_id:
-            return gr.update(value="⚠️ Sélectionnez une question.")
-        try:
-            await correct_question(
-                user_id=app_context.user.user_id,
-                generation_id=app_context.generation_id,
-                question_id=str(question_id),
-                correction=correction,
-            )
-            return gr.update(value="✅ Correction enregistrée.")
-        except ValueError as exc:
-            return gr.update(value=f"❌ {exc}")
-
-    btn_save_correction_q.click(
-        fn=on_save_correction_q,
-        inputs=[app_state, feedback_question_selector, correction_q_input],
-        outputs=[correction_q_status],
+    context.btn_reset.click(
+        fn=on_reset_context,
+        inputs=[app_state, context_confirmation],
+        outputs=[context.summary_html, context.status],
+        js="""(ctx, confirmed) => {
+            const confirmation = window.confirm(
+                "Voulez-vous vraiment réinitialiser votre contexte ? "
+                + "Tous vos retours (rejets, corrections, notations) et le résumé "
+                + "associé seront définitivement supprimés."
+            );
+            return [ctx, confirmation];
+        }""",
     )
 
     demo.load(fn=init_indexes)

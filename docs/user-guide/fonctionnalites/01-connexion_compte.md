@@ -4,6 +4,8 @@
 
  La connexion permet à un utilisateur déjà inscrit d'accéder à son espace personnel et aux fonctionnalités associées à son compte.
 
+![Formulaire de connexion](../assets/connexion.png)
+
 ## Se connecter
 
  1. Saisir l'adresse e-mail utilisée lors de la création du compte.
