@@ -351,3 +351,27 @@ Limites :
 
 #### Cas A : génération sans résumé injecté
 Le prompt de génération n'injecte ni résumé, ni content_type, ni matière : la génération actuelle est déjà « sans résumé ». Aucune baisse de qualité n'est attendue de la suppression du résumé (code mort). Vérifié par `test_generation_sans_resume_dans_le_prompt`.
+
+## Comparaison génération avec / sans lecture du document
+
+## 1. Protocole
+Modèle, température, 5 documents (matière, cas), nombre de questions,
+répétitions, double aveugle (qui a noté, qui connaît le cours), grille.
+
+## 2. Résultats qualité
+(tableau des scores par cas et par mode)
+
+## 3. Gain de temps
+(tableau latence + taille du contexte)
+
+## 4. Analyse des cas limites
+- Section courte : …
+- Section chiffrée : questions génériques ? valeurs inventées ? …
+- Section avec formules : le LLM retrouve-t-il les formules ? …
+
+## 5. Limites
+Petit échantillon, un seul correcteur, variabilité du LLM, self-repair
+(une retentative double la latence).
+
+## 6. Recommandation
+Mode « rapide » : oui / non / seulement pour [cas]. Justification chiffrée.

@@ -10,6 +10,7 @@ from Doc2Quiz.service.anti_verbatim import is_too_similar
 from Doc2Quiz.config import settings
 from shared.logging import get_logger
 from shared.document import extractFromPdf, extractFromMd
+from .prompts import build_section_context
 
 logger = get_logger("core")
 
@@ -141,6 +142,9 @@ def generate_qcm_question(
     revision_type: str,
     llm_client,
     excluded_questions: list[str] | None = None,
+    section_title: str = "",
+    prompt_mode: str | None = None,
+    metrics: dict | None = None,
 ) -> dict:
     """
     Génère une question QCM (4 options, 1 correcte) pour une section.
@@ -148,7 +152,8 @@ def generate_qcm_question(
     """
     level_label    = _LEVEL_LABELS.get(level, "niveau universitaire généraliste")
     revision_label = _REVISION_LABELS.get(revision_type, "une question de compréhension")
-
+    mode = prompt_mode or settings.prompt_mode
+    context_block = _build_context_block(source_text, section_title, mode)
     JSON_FORMAT = (
         "Réponds UNIQUEMENT avec un objet JSON valide, sans markdown, sans texte autour.\n"
         "N'ajoute jamais de commentaire, de raisonnement ou de balise <think>.\n"
@@ -186,7 +191,7 @@ def generate_qcm_question(
     prompt_initial = (
         f"Tu es un enseignant expert. Génère {revision_label} de type QCM "
         f"adaptée au {level_label}.\n\n"
-        f"Texte source :\n{source_text}\n\n"
+        f"{context_block}"
         f"{exclusion_prompt}"
         f"{angle_prompt}"
         f"{JSON_FORMAT}"
@@ -195,7 +200,7 @@ def generate_qcm_question(
     prompt_verbatim = (
         "Ta question précédente était trop proche mot pour mot du texte source. "
         "Reformule-la avec une structure et des mots complètement différents.\n\n"
-        f"Texte source :\n{source_text}\n\n"
+        f"{context_block}"
         f"{exclusion_prompt}"
         f"{angle_prompt}"
         f"{JSON_FORMAT}"
@@ -205,7 +210,7 @@ def generate_qcm_question(
         "Ta question précédente était un DOUBLON d'une question déjà présente. "
         "Change complètement de sujet : choisis une autre notion du texte, "
         "avec une autre réponse correcte.\n\n"
-        f"Texte source :\n{source_text}\n\n"
+        f"{context_block}"
         f"{exclusion_prompt}"
         f"{angle_prompt}"
         f"{JSON_FORMAT}"
@@ -213,6 +218,9 @@ def generate_qcm_question(
 
     last_result: dict | None = None
     last_reason = ""
+
+    if metrics is not None:
+        metrics.update({"mode": mode, "attempts": 0, "prompt_tokens": 0, "output_tokens": 0})
 
     for attempt in range(settings.anti_verbatim_max_retries + 1):
         if attempt == 0:
@@ -241,6 +249,10 @@ def generate_qcm_question(
                 },
             )
             raw = res.response if hasattr(res, "response") else str(res)
+            if metrics is not None:
+                metrics["attempts"] += 1
+                metrics["prompt_tokens"] += getattr(res, "prompt_eval_count", 0) or 0
+                metrics["output_tokens"] += getattr(res, "eval_count", 0) or 0
         except Exception as exc:
             logger.error("Erreur appel LLM (tentative %d) : %s", attempt + 1, exc)
             continue
@@ -480,6 +492,19 @@ async def generate_qcm_question_async(
     )
     return last_result or {"question": "", "options": [], "correct": "", "type": "qcm"}
 
+def _build_context_block(source_text: str, section_title: str, prompt_mode: str) -> str:
+    if prompt_mode == "full":
+        return f"Texte source :\n{source_text}\n\n"
+    if prompt_mode == "topic_only":
+        if not section_title.strip():
+            raise ValueError("Mode topic_only : titre de section manquant.")
+        return (
+            f"Thématique de la section : {section_title}\n"
+            "Tu n'as pas accès au texte du cours : base-toi uniquement sur ta "
+            "connaissance de cette thématique.\n\n"
+        )
+    raise ValueError(f"prompt_mode inconnu : {prompt_mode}")
+
 # Ajouts de questions au QCM
 def expand_qcm(
     questions: list[dict],
@@ -547,6 +572,7 @@ def expand_qcm(
                 revision,
                 llm_client,
                 excluded_questions=section_excluded,   
+                section_title=section.get("title", ""),
             )
             question_text = generated.get("question", "").strip()
             if not question_text or question_text in excluded:
@@ -574,6 +600,7 @@ async def generation_qcm_async(
     llm_client,
     level: str = "",
     revision: str = "Les deux",
+    prompt_mode:str | None = None,
 ) -> list[dict]:
     """Génère les questions indépendantes en parallèle."""
     filename = file_input.name if hasattr(file_input, "name") else str(file_input)
@@ -600,6 +627,7 @@ async def generation_qcm_async(
         nonlocal active_calls
         if isinstance(section, dict):
             source_text = section.get("text") or section.get("content") or str(section)
+            section_title = section.get("title", "") if isinstance(section, dict) else ""
         else:
             source_text = str(section)
 
@@ -624,6 +652,9 @@ async def generation_qcm_async(
                     level,
                     revision,
                     llm_client,
+                    None,
+                    section_title,
+                    prompt_mode, 
                 )
                 question_data["section"] = section
                 logger.info("[%d/%d] Appel LLM terminé", idx, total)
@@ -654,11 +685,14 @@ def generation_qcm(
     llm_client,
     level: str = "",
     revision: str = "Les deux",
+    prompt_mode: str | None = None,
 ) -> list[dict]:
     """
     Extrait le document → segmente en sections → génère 1 question QCM par section.
     Retourne une liste de dicts { question, options, correct, type, section }.
     """
     return asyncio.run(
-        generation_qcm_async(file_input, llm_client, level=level, revision=revision)
+        generation_qcm_async(
+            file_input, llm_client, level=level, revision=revision, prompt_mode=prompt_mode
+        )
     )
