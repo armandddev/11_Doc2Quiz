@@ -1,6 +1,7 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pathlib import Path
 import yaml
+from typing import Literal
 
 # Lecture du YAML
 _yaml_path = Path(__file__).parent.parent.parent / "config.yaml"
@@ -18,5 +19,5 @@ class Settings(BaseSettings):
     anti_verbatim_threshold: float = _av.get("threshold", 0.40)
     anti_verbatim_max_retries: int = _av.get("max_retries", 2)
     ollama_max_concurrent_calls: int = _ollama.get("max_concurrent_calls", 4)
-
+    prompt_mode: Literal["full", "topic_only"] = "full"  
 settings = Settings()

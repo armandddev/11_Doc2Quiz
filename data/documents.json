@@ -1,0 +1,6 @@
+[
+  {"id": "doc1", "path": "data/architecture-20260903.pdf",    "subject": "Culture générale", "case": "chiffree"},
+  {"id": "doc2", "path": "data/coursarithm2627v2fini.pdf",      "subject": "Économie",         "case": "chiffree"},
+  {"id": "doc3", "path": "data/fiche_revision_fsharp.pdf", "subject": "Physique",         "case": "formules"},
+  {"id": "doc4", "path": "data/TD1_ensembles2627.pdf",      "subject": "Informatique",     "case": "formules"}
+]
