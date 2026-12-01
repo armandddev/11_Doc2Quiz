@@ -183,6 +183,7 @@ class OllamaWrapper:
         system:  Optional[str]               = None,
         options: Optional[Mapping[str, Any]] = None,
         format:  Optional[Union[str, Mapping[str, Any]]] = None,
+        think:   Optional[bool]              = None,
     ) -> OllamaGenerateResult:
         """POST /api/generate — réponse complète (stream=false)."""
         model = model or self.default_model
@@ -190,8 +191,9 @@ class OllamaWrapper:
         if system  is not None: body["system"]  = system
         if options is not None: body["options"] = dict(options)
         if format  is not None: body["format"]  = format
-        
+
         if format is not None: body["think"] = False
+        if think  is not None: body["think"] = think
         return self._parse_generate_result(
             self._request("POST", "/api/generate", body=body, _log_prompt=prompt)
         )
