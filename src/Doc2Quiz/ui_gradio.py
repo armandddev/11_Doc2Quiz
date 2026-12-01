@@ -21,7 +21,7 @@ from Doc2Quiz.ollama_client import OllamaWrapper
 from pages.page_exportQCM import render_exportQCM
 from pages.page_trainingQuiz import render_training_quiz
 from pages.page_quizResult import render_quiz_result
-from pages.page_profil import render_profil
+from pages.page_profil import render_profil, render_context_html
 from auth import update_user_profile, delete_user_account
 from db import get_db, init_indexes
 from storage.generation_storage import (
@@ -31,7 +31,9 @@ from storage.generation_storage import (
     get_questions_for_generation,
 )
 from service.context_summary_service import (
+    get_context_overview,
     get_summary_for_generation,
+    reset_context,
     schedule_context_summary_refresh,
 )
 from Doc2Quiz.storage.feedback_storage import save_feedback
@@ -475,6 +477,7 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
        btn_save_profile,
        btn_cancel_edit,
        history,
+       context,
    ) = render_profil()
 
     async def notify_saved(ctx: AppContext):
@@ -697,14 +700,24 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
             gr.update(choices=document_choices(all_gens), value=document),
         )
 
+    context_outputs = [context.container, context.summary_html, context.status]
+
+    async def context_view(ctx):
+        if not ctx or not ctx.is_authenticated:
+            return gr.update(visible=False), render_context_html({}), ""
+        overview = await get_context_overview(str(ctx.user.user_id))
+        return gr.update(visible=True), render_context_html(overview), ""
+
     async def go_to_profil(ctx):
         t_html, u_html, h_html = await update_profile_view(ctx)
         view = await history_view(ctx, 1)
+        ctx_view = await context_view(ctx)
         return (
             gr.update(visible=False),
             gr.update(visible=True),
             t_html, u_html, h_html,
             *view,
+            *ctx_view,
         )
 
     for btn, current_page in profil_navigation:
@@ -718,6 +731,7 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
                 user_info_html,
                 history_info_html,
                 *history_outputs,
+                *context_outputs,
             ],
         )
 
@@ -1135,6 +1149,39 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
             const confirmation = window.confirm(
                 "Voulez-vous vraiment supprimer votre compte ? "
                 + "Cette action est définitive."
+            );
+            return [ctx, confirmation];
+        }""",
+    )
+
+    context_confirmation = gr.Checkbox(value=False, visible=False)
+
+    async def on_reset_context(ctx: AppContext, confirmed: bool):
+        if not confirmed:
+            return gr.skip(), gr.skip()
+        if not ctx or not ctx.is_authenticated:
+            return gr.skip(), "❌ Vous devez être connecté pour réinitialiser votre contexte."
+        user_id = str(ctx.user.user_id)
+        try:
+            deleted = await reset_context(user_id, confirmed=confirmed)
+        except Exception as exc:
+            _logger.warning("Réinitialisation du contexte échouée : %s", exc)
+            return gr.skip(), f"❌ Réinitialisation impossible : {exc}"
+        overview = await get_context_overview(user_id)
+        return (
+            render_context_html(overview),
+            f"✅ Contexte réinitialisé ({deleted} retour{'s' if deleted > 1 else ''} supprimé{'s' if deleted > 1 else ''}).",
+        )
+
+    context.btn_reset.click(
+        fn=on_reset_context,
+        inputs=[app_state, context_confirmation],
+        outputs=[context.summary_html, context.status],
+        js="""(ctx, confirmed) => {
+            const confirmation = window.confirm(
+                "Voulez-vous vraiment réinitialiser votre contexte ? "
+                + "Tous vos retours (rejets, corrections, notations) et le résumé "
+                + "associé seront définitivement supprimés."
             );
             return [ctx, confirmation];
         }""",

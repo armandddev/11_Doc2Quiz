@@ -13,6 +13,30 @@ async def get_context_summary(user_id: str) -> str | None:
     return summary.strip() if isinstance(summary, str) and summary.strip() else None
 
 
+async def get_context_summary_details(user_id: str) -> dict | None:
+    """
+    Retourne le contexte complet d'un profil pour l'affichage :
+    {"resume": str, "date_maj": datetime | None, "nb_retours_utilises": int}.
+    Retourne None si aucun résumé n'existe (ou s'il est vide).
+    """
+    document = await get_db().context_summaries.find_one(
+        {"user_id": user_id},
+        {"résumé": 1, "date_maj": 1, "nb_retours_utilisés": 1},
+    )
+    if not document:
+        return None
+
+    summary = document.get("résumé")
+    if not isinstance(summary, str) or not summary.strip():
+        return None
+
+    return {
+        "resume": summary.strip(),
+        "date_maj": document.get("date_maj"),
+        "nb_retours_utilises": int(document.get("nb_retours_utilisés") or 0),
+    }
+
+
 async def save_context_summary(
     user_id: str,
     summary: str,

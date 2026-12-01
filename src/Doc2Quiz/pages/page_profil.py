@@ -1,4 +1,6 @@
 from dataclasses import dataclass
+import html
+import re
 import gradio as gr
 from service.history_service import ALL, HISTORY_HEADERS
 
@@ -64,6 +66,54 @@ def render_history_section():
     )
 
 
+@dataclass
+class ContextComponents:
+    container: object
+    summary_html: object
+    btn_reset: object
+    status: object
+
+
+def render_context_html(overview: dict) -> str:
+    """Bloc « Mon contexte » à partir de get_context_overview()."""
+    if not overview or not overview.get("has_context"):
+        return (
+            '<p style="margin:0;color:#6b7280;">Aucun contexte établi. '
+            "Vos prochains retours (rejets, corrections, notations) "
+            "permettront au système d'apprendre vos attentes.</p>"
+        )
+
+    nb = overview.get("nb_retours_utilises", 0)
+    retours = f"{nb} retour{'s' if nb > 1 else ''} pris en compte"
+    date_maj = overview.get("date_maj") or "date inconnue"
+    resume = html.escape(overview.get("resume", ""))
+    resume = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", resume)
+    return (
+        f'<p style="margin:0 0 8px 0;font-size:0.875rem;color:#6b7280;">'
+        f"Mis à jour le {html.escape(date_maj)} · {retours}</p>"
+        f'<div style="white-space:pre-line;background:#f9fafb;border:1px solid #e5e7eb;'
+        f'border-radius:8px;padding:12px;color:#1f2937;">{resume}</div>'
+    )
+
+
+def render_context_section():
+    with gr.Column(elem_id="context_section", visible=False) as container:
+        gr.HTML('<h3 style="font-size:1.25rem;font-weight:600;margin:20px 0 10px 0;">Mon contexte</h3>')
+        gr.HTML(
+            '<p style="margin:0 0 10px 0;font-size:0.875rem;color:#6b7280;">'
+            "Ce que le système a appris de vos retours. Ce résumé est ajouté "
+            "en tête de chaque génération.</p>"
+        )
+        summary_html = gr.HTML(render_context_html({}))
+        btn_reset = gr.Button(
+            "Réinitialiser mon contexte",
+            elem_id="btn_reset_context",
+            variant="secondary",
+        )
+        status = gr.Markdown()
+    return ContextComponents(container, summary_html, btn_reset, status)
+
+
 def render_profil():
   with gr.Column(visible=False) as profil_container:
     with gr.Row(elem_id="training_header_row"):
@@ -113,6 +163,7 @@ def render_profil():
         )
         btn_edit_profile = gr.Button("Modifier", elem_id="btn_edit_profile")
 
+      context = render_context_section()
       history = render_history_section()
 
       with gr.Column(elem_id="danger_zone_container"):
@@ -198,4 +249,5 @@ def render_profil():
       btn_save_profile,
       btn_cancel_edit,
       history,
+      context,
   )

@@ -1,16 +1,23 @@
 import asyncio
-from datetime import date, datetime
+from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
 
 from Doc2Quiz.ollama_client import OllamaWrapper
 from shared.logging import get_logger
 from Doc2Quiz.storage.context_summary_storage import (
     delete_context_summary,
     get_context_summary,
+    get_context_summary_details,
     save_context_summary,
 )
-from Doc2Quiz.storage.feedback_storage import get_feedbacks_for_user
+from Doc2Quiz.storage.feedback_storage import (
+    count_existing_feedbacks,
+    delete_feedbacks_for_user,
+    get_feedbacks_for_user,
+)
 
 logger = get_logger("context_summary_service")
+PARIS = ZoneInfo("Europe/Paris")
 
 SUMMARY_INSTRUCTION = (
     "À partir de ces retours, produis un résumé concis des erreurs récurrentes "
@@ -94,10 +101,20 @@ async def refresh_context_summary(
         client.generate_text,
         build_summary_prompt(usable_feedbacks),
         options={"temperature": 0.1, "num_predict": 256},
+        think=False,
     )
     summary = limit_summary(_response_text(result))
     if not summary:
         raise ValueError("Le LLM a produit un résumé vide.")
+
+    # Si le contexte a été réinitialisé pendant l'appel au LLM, les retours
+    # utilisés n'existent plus : on n'enregistre pas l'ancien résumé.
+    used_ids = [feedback["_id"] for feedback in usable_feedbacks if "_id" in feedback]
+    if used_ids and await count_existing_feedbacks(user_id, used_ids) < len(used_ids):
+        logger.info(
+            "Résumé abandonné : retours supprimés pendant le calcul | user=%s", user_id
+        )
+        return None
 
     await save_context_summary(user_id, summary, len(usable_feedbacks))
     logger.info(
@@ -133,3 +150,45 @@ def schedule_context_summary_refresh(user_id: str) -> None:
             )
 
     task.add_done_callback(report_failure)
+
+
+def _format_paris(value: datetime | None) -> str:
+    """datetime UTC (Mongo) → « 30/11/2026 à 14:05 » en heure de Paris."""
+    if not isinstance(value, datetime):
+        return ""
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(PARIS).strftime("%d/%m/%Y à %H:%M")
+
+
+async def get_context_overview(user_id: str) -> dict:
+    """
+    Contexte du profil prêt à afficher :
+    {"has_context": bool, "resume": str, "date_maj": str, "nb_retours_utilises": int}
+    """
+    details = await get_context_summary_details(user_id)
+    if details is None:
+        return {"has_context": False, "resume": "", "date_maj": "", "nb_retours_utilises": 0}
+    return {
+        "has_context": True,
+        "resume": details["resume"],
+        "date_maj": _format_paris(details["date_maj"]),
+        "nb_retours_utilises": details["nb_retours_utilises"],
+    }
+
+
+async def reset_context(user_id: str, confirmed: bool) -> int:
+    """
+    Réinitialise le contexte d'un profil : supprime tous ses retours
+    puis son résumé. Exige une confirmation explicite.
+    Retourne le nombre de retours supprimés.
+    """
+    if not user_id:
+        raise ValueError("Vous devez être connecté pour réinitialiser votre contexte.")
+    if confirmed is not True:
+        raise ValueError("La réinitialisation doit être confirmée.")
+
+    deleted = await delete_feedbacks_for_user(user_id)
+    await delete_context_summary(user_id)
+    logger.info("Contexte réinitialisé | user=%s retours_supprimés=%d", user_id, deleted)
+    return deleted
