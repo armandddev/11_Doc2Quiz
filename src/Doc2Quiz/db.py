@@ -30,6 +30,7 @@ async def init_indexes() -> None:
     await db.generations.create_index("document_id")
     await db.questions.create_index("generation_id")
     await db.feedbacks.create_index("user_id")
+    await db.training_results.create_index([("user_id", 1), ("created_at", -1)])
     await db.feedbacks.create_index("generation_id")
     await db.feedbacks.create_index([("user_id", 1), ("generation_id", 1)])
     await db.context_summaries.create_index("user_id", unique=True)

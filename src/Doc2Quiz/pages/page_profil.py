@@ -3,6 +3,7 @@ import html
 import re
 import gradio as gr
 from service.history_service import ALL, HISTORY_HEADERS
+from storage.training_storage import TRAINING_HEADERS
 
 @dataclass
 class HistoryComponents:
@@ -24,6 +25,33 @@ class HistoryComponents:
     import_file: object
     btn_import: object
     import_status: object
+    btn_train: object
+
+
+@dataclass
+class TrainingComponents:
+    table: object
+    selected_label: object
+    btn_retrain: object
+    status: object
+    ids_state: object
+    selected_state: object
+
+
+def render_training_history_section():
+    with gr.Column(elem_id="training_history_section"):
+        gr.HTML('<h3 style="font-size:1.25rem;font-weight:600;margin:20px 0 10px 0;">Mes entraînements</h3>')
+        table = gr.Dataframe(
+            headers=TRAINING_HEADERS, value=[], interactive=False, wrap=True
+        )
+        selected_label = gr.Markdown("Aucun entraînement enregistré.")
+        btn_retrain = gr.Button("Se réentraîner", variant="primary", interactive=False)
+        status = gr.Markdown()
+        ids_state = gr.State([])
+        selected_state = gr.State(None)
+    return TrainingComponents(
+        table, selected_label, btn_retrain, status, ids_state, selected_state
+    )
 
 
 def render_history_section():
@@ -53,7 +81,9 @@ def render_history_section():
             page_label = gr.Markdown("Aucun QCM enregistré.")
             btn_next = gr.Button("Suivant ▶", interactive=False)
         selected_label = gr.Markdown("Cliquez sur une ligne pour la sélectionner.")
-        btn_open = gr.Button("Rouvrir / Télécharger", variant="primary", interactive=False)
+        with gr.Row():
+            btn_open = gr.Button("Rouvrir / Télécharger", variant="primary", interactive=False)
+            btn_train = gr.Button("S'entraîner", variant="primary", interactive=False)
         status = gr.Markdown()
         page_state = gr.State(1)
         ids_state = gr.State([])
@@ -63,6 +93,7 @@ def render_history_section():
         btn_prev, page_label, btn_next, selected_label, btn_open, status,
         page_state, ids_state, selected_state,
         import_file, btn_import, import_status,
+        btn_train,
     )
 
 
@@ -167,6 +198,7 @@ def render_profil():
 
       context = render_context_section()
       history = render_history_section()
+      trainings = render_training_history_section()
 
       with gr.Column(elem_id="danger_zone_container"):
         gr.HTML(
@@ -252,4 +284,5 @@ def render_profil():
       btn_cancel_edit,
       history,
       context,
+      trainings,
   )
