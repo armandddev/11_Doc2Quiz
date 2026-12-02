@@ -13,7 +13,7 @@ from pages.page_register import render_register_page
 from pages.page_sign_in import render_sign_in_page
 from pages.page_homePage import render_homePage
 from pages.page_choiceStudent import render_choiceEtudiant
-from pages.page_QCM import render_QCM, render_qcm_html
+from pages.page_QCM import render_QCM, render_qcm_html, render_loading_html, render_usage_html
 from pages.page_choiceTeacher import render_choiceTeacher
 from shared.qcm import enregistrer_modification, enregistrer_modifications
 from service.core import expand_qcm
@@ -39,6 +39,7 @@ from service.context_summary_service import (
 from Doc2Quiz.storage.feedback_storage import save_feedback
 from service.history_service import ALL, build_page, document_choices, filter_generations
 from shared.logging import get_logger
+from shared.llm_usage import GenerationTracker, run_tracked
 
 
 
@@ -71,17 +72,28 @@ def on_go_to_qcm(file, revision, difficulty, app_context):
 
 
 async def on_generate_qcm_and_display(app_context):
+    tracker = GenerationTracker()
+    keep = (gr.skip(),) * 6
+    yield (*keep, render_loading_html(tracker.snapshot()), "")
     try:
         context_summary = None
         if app_context.is_authenticated:
             user_id = str(app_context.user.user_id)
             context_summary = await get_summary_for_generation(user_id)
-        questions = await asyncio.to_thread(
-            app_context.generate_qcm,
-            app_context.pending_file,
-            revision=app_context.pending_revision,
-            context_summary=context_summary,
+        task = asyncio.create_task(
+            asyncio.to_thread(
+                run_tracked,
+                tracker,
+                app_context.generate_qcm,
+                app_context.pending_file,
+                revision=app_context.pending_revision,
+                context_summary=context_summary,
+            )
         )
+        while not task.done():
+            await asyncio.wait({task}, timeout=1)
+            yield (*keep, render_loading_html(tracker.snapshot()), gr.skip())
+        questions = task.result()
         app_context.sections = questions
         html = render_qcm_html(questions)
     except Exception as e:
@@ -94,14 +106,17 @@ async def on_generate_qcm_and_display(app_context):
         questions = []
         app_context.sections = []
         traceback.print_exc()
-        return (
+        yield (
             gr.update(visible=False),
             gr.update(visible=True),
             gr.update(value=html),
             questions,
             gr.update(choices=section_choices(questions), value=[]),
             app_context,
+            gr.skip(),
+            gr.skip(),
         )
+        return
 
     if app_context.is_authenticated:
         try:
@@ -125,13 +140,15 @@ async def on_generate_qcm_and_display(app_context):
     q_choices = _build_question_choices(questions)
     show_feedback = bool(questions) and app_context.is_teacher
 
-    return (
+    yield (
         gr.update(visible=False),
         gr.update(visible=True),
         gr.update(value=html),
         questions,
         gr.update(choices=section_choices(questions), value=[]),
         app_context,
+        gr.skip(),
+        render_usage_html(tracker.snapshot()),
     )
 
 
@@ -440,6 +457,8 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
         btn_profil_QCM,
         questions_store,
         current_index,
+        loading_html,
+        usage_html,
     ) = render_QCM()
 
     register_view, reg_name, reg_fname, reg_email, reg_pwd, btn_register, btn_to_login = render_register_page()
@@ -519,7 +538,10 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
             quiz_questions_state,
             section_selector,
             app_state,
+            loading_html,
+            usage_html,
         ],
+        show_progress="hidden",
     )
 
     btn_add_questions.click(
@@ -979,9 +1001,10 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
                 f" {updated_ctx.user.name} | Rôle: {updated_ctx.user.role}",
                 flush=True,
             )
+            gr.Info(msg)
             return (
                 updated_ctx,
-                gr.update(value=f"✅ {msg}", visible=True),
+                gr.update(value="", visible=False),
                 gr.update(visible=False),
                 gr.update(visible=True),
             )
