@@ -825,33 +825,65 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
 
     async def on_import_qcm(ctx, file):
         skip_all = [gr.skip()] * len(history_outputs)
+        # app_state, questions, profil, page étudiant, page enseignant
+        stay = [gr.skip()] * 5
         if not ctx or not ctx.user:
-            return ("⚠️ Connectez-vous pour importer un QCM.", *skip_all, gr.skip())
+            return ("⚠️ Connectez-vous pour importer un QCM.", *skip_all, gr.skip(), *stay)
         if file is None:
-            return ("⚠️ Choisissez d'abord un fichier.", *skip_all, gr.skip())
+            return ("⚠️ Choisissez d'abord un fichier.", *skip_all, gr.skip(), *stay)
         try:
             result = await import_qcm_from_file(ctx.user.user_id, file)
         except QcmImportError as exc:
-            return (f"❌ {html.escape(str(exc))}", *skip_all, gr.skip())
+            return (f"❌ {html.escape(str(exc))}", *skip_all, gr.skip(), *stay)
         except Exception as exc:
             _logger.warning("Import échoué : %s", exc)
-            return ("❌ Erreur inattendue pendant l'import.", *skip_all, gr.skip())
+            return ("❌ Erreur inattendue pendant l'import.", *skip_all, gr.skip(), *stay)
 
         msg = f"✅ QCM importé : {len(result.questions)} question(s)."
+        gr.Info(msg)
         if result.warnings:
             details = "<br>".join(html.escape(w) for w in result.warnings)
             msg += f"<br>⚠️ {len(result.warnings)} question(s) ignorée(s) :<br>{details}"
+            gr.Warning(f"{len(result.warnings)} question(s) ignorée(s), détail dans le profil.")
+
+        # Le QCM importé devient le QCM courant
+        ctx.generation_id = result.generation_id
+        ctx.sections = result.questions
+        ctx.pending_file = file  # sert à nommer le fichier exporté
+
         view = await history_view(ctx, 1)
-        return (msg, *view, None)
+        return (
+            msg, *view, None,
+            ctx,
+            result.questions,
+            gr.update(visible=False),                # profil
+            gr.update(visible=not ctx.is_teacher),   # page étudiant
+            gr.update(visible=ctx.is_teacher),       # page enseignant
+        )
 
     history.btn_import.click(
         fn=on_import_qcm,
         inputs=[app_state, history.import_file],
-        outputs=[history.import_status, *history_outputs, history.import_file],
+        outputs=[
+            history.import_status, *history_outputs, history.import_file,
+            app_state, quiz_questions_state, profil_container,
+            revisionEtudiant_container, choiceTeacher_container,
+        ],
+    ).then(
+        fn=show_export_preview,
+        inputs=[quiz_questions_state],
+        outputs=[student_preview_html],
+    ).then(
+        fn=charger_editeur_qcm,
+        inputs=[quiz_questions_state],
+        outputs=[
+            question_selector, question_input, options_input,
+            answer_input, error_input, modification_status,
+        ],
     )
 
-    def on_start_training(type_rev):
-        data = get_template_quiz(type_rev or "Questions de cours")
+    def on_start_training(type_rev, questions):
+        data = questions or get_template_quiz(type_rev or "Questions de cours")
         idx = 0
         h_up, qcm_v, radio_u, free_v, text_u = load_question_view(data, idx)
         return (
@@ -863,7 +895,7 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
 
     btn_training.click(
         fn=on_start_training,
-        inputs=[revision_choice],
+        inputs=[revision_choice, quiz_questions_state],
         outputs=[
             revisionEtudiant_container, training_quiz_container,
             quiz_questions_state, quiz_index_state,

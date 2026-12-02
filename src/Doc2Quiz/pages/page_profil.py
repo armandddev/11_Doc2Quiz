@@ -117,6 +117,8 @@ def render_context_section():
 def render_profil():
   with gr.Column(visible=False) as profil_container:
     with gr.Row(elem_id="training_header_row"):
+      btn_quit = gr.Button("← Retour", elem_id="btn_back")
+      
       gr.HTML(
           """
                 <div style="width: 100%; text-align: center;">
@@ -130,7 +132,7 @@ def render_profil():
           "👤 Mon profil", elem_id="btn_profil"
       )
 
-    btn_quit = gr.Button("← Revenir au générateur", elem_id="btn_quit_quiz")
+    
 
     profil_title_html = gr.HTML(
         """
