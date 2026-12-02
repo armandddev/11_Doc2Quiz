@@ -16,6 +16,8 @@ from urllib.parse import urljoin
 import httpx
 from dotenv import find_dotenv, load_dotenv
 
+from shared.llm_usage import record_usage
+
 # find_dotenv() remonte l'arborescence depuis le CWD jusqu'à trouver le .env
 # — fonctionne peu importe depuis quel dossier on lance le script.
 load_dotenv(find_dotenv())
@@ -604,7 +606,7 @@ class OllamaWrapper:
         resp = payload.get("response")
         if not isinstance(resp, str):
             raise OllamaResponseError(f"Champ 'response' manquant : {payload!r}")
-        return OllamaGenerateResult(
+        result = OllamaGenerateResult(
             response=          resp,
             model=             payload.get("model")             if isinstance(payload.get("model"),             str)  else None,
             done=              payload.get("done")              if isinstance(payload.get("done"),              bool) else None,
@@ -613,6 +615,8 @@ class OllamaWrapper:
             prompt_eval_count= payload.get("prompt_eval_count") if isinstance(payload.get("prompt_eval_count"), int)  else None,
             eval_count=        payload.get("eval_count")        if isinstance(payload.get("eval_count"),        int)  else None,
         )
+        record_usage(result.prompt_eval_count, result.eval_count)
+        return result
 
     @staticmethod
     def _encode_image(image: Union[str, Path, bytes]) -> str:
