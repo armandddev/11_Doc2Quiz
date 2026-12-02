@@ -1250,7 +1250,16 @@ if __name__ == "__main__":
         server_port=7860,
         theme=global_theme,
         css=custom_css,
-        head="""
+               head="""
+            <script>
+              (function () {
+                const url = new URL(window.location.href);
+                if (url.searchParams.get("__theme") !== "light") {
+                  url.searchParams.set("__theme", "light");
+                  window.location.replace(url.href);
+                }
+              })();
+            </script>
             <script>
               MathJax = { tex: { inlineMath: [["$","$"],["\\\\(","\\\\)"]] } };
             </script>
