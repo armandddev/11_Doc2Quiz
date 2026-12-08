@@ -15,7 +15,8 @@ Les champs marqués d'un astérisque sont obligatoires. L'adresse e-mail doit ê
 
 Une fois l'inscription réussie, vous accédez à l'application avec votre nouveau compte.
 
-> **À savoir :** Le formulaire ne permet pas de choisir un rôle. Les fonctionnalités accessibles dépendent du rôle associé à votre compte. En cas de doute, contactez la personne qui gère votre accès.
+!!! info "À savoir"
+    Le formulaire ne permet pas de choisir un rôle. Les fonctionnalités accessibles dépendent du rôle associé à votre compte. En cas de doute, contactez la personne qui gère votre accès.
 
 ## Et ensuite ?
 

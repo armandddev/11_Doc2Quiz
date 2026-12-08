@@ -1,4 +1,4 @@
-# Se connecter à Doc2Quiz
+# Se connecter à Doc2Quiz 👋
 
 Connectez-vous pour accéder à votre profil, retrouver vos QCM enregistrés et consulter vos entraînements.
 
@@ -12,7 +12,7 @@ Connectez-vous pour accéder à votre profil, retrouver vos QCM enregistrés et 
 
 Si les identifiants sont valides, un message de bienvenue s'affiche et vous accédez à l'application.
 
-### La connexion ne fonctionne pas ?
+### La connexion ne fonctionne pas ? 🔐
 
 - Vérifiez l'adresse e-mail et le mot de passe saisis.
 - Assurez-vous que votre compte a bien été créé.

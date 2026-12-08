@@ -1,4 +1,4 @@
-# Créer un QCM à partir de votre cours
+# Créer un QCM à partir de votre cours ✨
 
 Doc2Quiz prépare une première série de questions à partir d'un support. Vous pouvez ensuite les relire, demander des ajustements et choisir comment utiliser le questionnaire.
 

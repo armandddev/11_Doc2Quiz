@@ -1,9 +1,9 @@
-# Doc2Quiz — le guide pour créer, partager et réviser
+# Doc2Quiz — le guide pour créer, partager et réviser 🌱
 
 ![Logo Doc2Quiz](assets/logo.png)
 
-> **Un cours, un QCM, une nouvelle façon de réviser.**
-> Doc2Quiz vous aide à transformer un support pédagogique en questionnaire, puis à le relire, le corriger, le partager ou l'utiliser pour vous entraîner.
+!!! success "Un cours, un QCM, une nouvelle façon de réviser"
+    Doc2Quiz transforme un support pédagogique en questionnaire, puis vous aide à le relire, le corriger, le partager ou l'utiliser pour vous entraîner.
 
 Que vous prépariez une évaluation ou révisiez une notion, ce guide vous accompagne pas à pas. L'intelligence artificielle prépare une première version : **vous gardez la main sur le contenu et sa validation**.
 
@@ -18,11 +18,11 @@ Que vous prépariez une évaluation ou révisiez une notion, ce guide vous accom
 
 | Votre besoin | Doc2Quiz vous accompagne pour… |
 |---|---|
-| Préparer un questionnaire | Générer des questions à partir d'un support et les relire avant utilisation. |
-| Ajuster le résultat | Corriger une question, retravailler une formulation ou ajouter des questions. |
-| Réviser | Répondre aux questions une par une et consulter votre résultat. |
-| Retrouver vos contenus | Consulter votre profil, rouvrir vos QCM enregistrés et revoir vos entraînements. |
-| Partager un QCM | Télécharger un document PDF ou un fichier destiné à Moodle. |
+| 📝 Préparer un questionnaire | Générer des questions à partir d'un support et les relire avant utilisation. |
+| ✍️ Ajuster le résultat | Corriger une question, retravailler une formulation ou ajouter des questions. |
+| 🎯 Réviser | Répondre aux questions une par une et consulter votre résultat. |
+| 🧭 Retrouver vos contenus | Consulter votre profil, rouvrir vos QCM enregistrés et revoir vos entraînements. |
+| 📤 Partager un QCM | Télécharger un document PDF ou un fichier destiné à Moodle. |
 
 ## Choisir votre prochaine étape
 
@@ -38,9 +38,10 @@ Que vous prépariez une évaluation ou révisiez une notion, ce guide vous accom
 - Prenez le temps de vérifier les réponses et les explications générées, en particulier les calculs et les notions techniques.
 - Si une question ne vous convient pas, formulez une correction concrète ou générez d'autres questions à partir des sections du cours.
 
-> **À retenir :** Doc2Quiz est un assistant de préparation. Une question générée peut nécessiter une correction ; relisez toujours le QCM avant de le distribuer ou de l'utiliser comme support d'évaluation.
+!!! warning "À retenir"
+    Doc2Quiz est un assistant de préparation. Une question générée peut nécessiter une correction ; relisez toujours le QCM avant de le distribuer ou de l'utiliser comme support d'évaluation.
 
-## Un espace adapté à votre compte
+## Un espace adapté à votre compte 👥
 
 L'accès à certaines actions dépend du rôle associé à votre compte. Le formulaire d'inscription ne propose pas de choix de rôle. Si les fonctionnalités affichées ne correspondent pas à votre usage, contactez la personne qui gère votre accès.
 

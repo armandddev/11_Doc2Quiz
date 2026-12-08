@@ -1,4 +1,4 @@
-# S'entraîner avec un QCM
+# S'entraîner avec un QCM 🎯
 
 Le mode entraînement vous permet de répondre aux questions une par une et de consulter votre résultat à la fin.
 
@@ -24,7 +24,8 @@ Après validation, la réponse est verrouillée : vous ne pouvez pas revenir en 
 
 Vous pourrez sélectionner une tentative précédente pour retrouver le QCM et vous entraîner à nouveau. Pour consulter vos QCM et résultats, ouvrez [Mon profil](04-profil.md).
 
-> **Astuce révision :** En cas d'erreur, prenez le temps de relire le retour associé à la question avant de relancer une session.
+!!! tip "Astuce révision"
+    En cas d'erreur, prenez le temps de relire le retour associé à la question avant de relancer une session.
 
 ---
 

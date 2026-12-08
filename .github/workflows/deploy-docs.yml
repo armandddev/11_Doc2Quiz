@@ -57,11 +57,25 @@ jobs:
           theme:
             name: material
             palette:
-              primary: indigo
-              accent: indigo
+              - scheme: default
+                primary: indigo
+                accent: amber
+                toggle:
+                  icon: material/weather-sunny
+                  name: Activer le mode sombre
+              - scheme: slate
+                primary: indigo
+                accent: amber
+                toggle:
+                  icon: material/weather-night
+                  name: Revenir au mode clair
             features:
               - navigation.tabs
               - navigation.sections
+              - navigation.top
+
+          extra_css:
+            - assets/doc2quiz.css
 
           markdown_extensions:
             - attr_list
