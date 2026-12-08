@@ -28,7 +28,14 @@ Doc2Quiz vous aide à préparer des QCM à partir de vos supports de cours. Gén
 
 ## L'équipe du projet 🤝
 
-Doc2Quiz est réalisé par **[Armand Cuvelier](https://github.com/armandddev)**, **[Gabin Bonnier](https://github.com/GabinBonnier)**, **[Thomas Justin](https://github.com/justinthomas22)** et **[Valentine Thenawha](https://github.com/protvalentine)**.
+Doc2Quiz est un projet réalisé dans le cadre d'une **SAÉ (Situation d'Apprentissage et d'Évaluation) à l'IUT Informatique de Calais**.
+
+L'équipe du projet :
+
+- [Armand Cuvelier](https://github.com/armandddev)
+- [Gabin Bonnier](https://github.com/GabinBonnier)
+- [Thomas Justin](https://github.com/justinthomas22)
+- [Valentine Thenawha](https://github.com/protvalentine)
 
 ## Télécharger le guide complet
 
