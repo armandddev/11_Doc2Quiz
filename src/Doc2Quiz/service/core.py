@@ -9,6 +9,7 @@ import re
 from Doc2Quiz.service.anti_verbatim import is_too_similar
 from Doc2Quiz.config import settings
 from shared.logging import get_logger
+from shared.llm_usage import advance, start_phase
 from shared.document import extractFromPdf, extractFromMd
 from .prompts import build_section_context
 
@@ -637,6 +638,7 @@ async def generation_qcm_async(
     sections_raw = sections_raw[:max_q]
     total = len(sections_raw)
     logger.info(f"[{total}] sections détectées (cap={max_q})")
+    start_phase("generation", total)
     if context_summary and context_summary.strip():
         logger.info(
             "Résumé injecté dans la génération | résumé=%s",
@@ -657,6 +659,7 @@ async def generation_qcm_async(
             source_text = str(section)
 
         if not source_text.strip():
+            advance()
             return idx, {}
 
         logger.info(f"[{idx}/{total}] Génération en cours...")
@@ -689,6 +692,7 @@ async def generation_qcm_async(
                 return idx, {}
             finally:
                 active_calls -= 1
+                advance()
 
     results = await asyncio.gather(
         *(generate_one(idx, section) for idx, section in enumerate(sections_raw, start=1))

@@ -1,4 +1,5 @@
 from pathlib import Path
+import html
 import gradio as gr
 
 # Mémoire globale des questions pour la session courante
@@ -114,6 +115,39 @@ def render_qcm_html(data=None, current_index: int = 0, total_questions: int = No
     return "".join(parts)
 
 
+def render_loading_html(progress: dict | None = None) -> str:
+    """Pourcentage et étape en cours pendant la génération."""
+    progress = progress or {}
+    percent = max(0, min(100, int(progress.get("percent", 0))))
+    label = html.escape(progress.get("label") or "Lecture du document")
+    return f'''
+        <div style="text-align:center;padding:0 20px 100px 20px;">
+          <p style="font-size:1.4rem;font-weight:600;color:#1B57A1;margin:0 0 10px 0;">
+            Génération du QCM en cours… {percent} %
+          </p>
+          <div style="max-width:420px;height:10px;margin:0 auto 12px auto;
+                      background:#dbe8f7;border-radius:999px;overflow:hidden;">
+            <div style="width:{percent}%;height:100%;background:#1B57A1;
+                        transition:width .4s ease;"></div>
+          </div>
+          <p style="color:#666;font-size:.95rem;margin:0;">{label}</p>
+        </div>
+    '''
+
+
+def render_usage_html(usage: dict | None = None) -> str:
+    """Tokens consommés par le LLM pour la génération affichée."""
+    if not usage or not usage.get("calls"):
+        return ""
+    calls = usage["calls"]
+    return (
+        '<p style="text-align:center;color:#666;font-size:.9rem;margin:0 0 12px 0;">'
+        f"🔢 {usage['total_tokens']:,} tokens consommés "
+        f"(entrée {usage['prompt_tokens']:,} · sortie {usage['output_tokens']:,}) · "
+        f"{calls} appel{'s' if calls > 1 else ''} au LLM</p>"
+    ).replace(",", " ")
+
+
 def render_QCM():
     current_index = gr.State(value=0)
     questions_store = gr.State(value=[])
@@ -147,16 +181,9 @@ def render_QCM():
                     margin: 0 auto 28px auto;
                   }
                 </style>
-                <div style="text-align:center;padding:100px 20px;">
-                  <div class="d2q-spinner"></div>
-                  <p style="font-size:1.4rem;font-weight:600;color:#1B57A1;margin:0 0 10px 0;">
-                    Génération du QCM en cours…
-                  </p>
-                  <p style="color:#666;font-size:.95rem;margin:0;">
-                    Le modèle analyse votre document — merci de patienter.
-                  </p>
-                </div>
+                <div style="padding-top:100px;"><div class="d2q-spinner"></div></div>
             ''')
+            loading_html = gr.HTML(render_loading_html())
 
         # 2 & 3. Section QCM
         with gr.Column(visible=False) as qcm_section:
@@ -168,6 +195,7 @@ def render_QCM():
                     </h2>
                 </div>
             ''')
+            usage_html = gr.HTML("")
 
             # Aperçu HTML dynamique (une question en Étape 2, toutes en Étape 3)
             qcm_html_out = gr.HTML(value="", elem_id="qcm_preview")
@@ -332,4 +360,6 @@ def render_QCM():
         btn_profil_QCM,
         questions_store,
         current_index,
+        loading_html,
+        usage_html,
     )

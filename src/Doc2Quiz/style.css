@@ -617,3 +617,15 @@
 #btn_delete_profile:hover {
     background-color: #dc2626 !important;
 }
+
+#btn_back{
+    background-color: #969C95;
+    color: #1B57A1;
+    padding-left: 10px;
+    padding-right: 10px;
+}
+
+#btn_back:hover{
+    background-color: #1B57A1;
+    color: #969C95;
+}

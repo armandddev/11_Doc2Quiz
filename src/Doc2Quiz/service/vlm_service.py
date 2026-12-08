@@ -4,6 +4,7 @@ import os
 import requests
 from PIL import Image
 from shared.logging import get_logger
+from shared.llm_usage import record_usage
 
 logger = get_logger("vlm_service")
 
@@ -82,7 +83,9 @@ class VLMService:
       )
       resp.raise_for_status()
 
-      summary = resp.json().get("response", "").strip()
+      data = resp.json()
+      record_usage(data.get("prompt_eval_count"), data.get("eval_count"))
+      summary = data.get("response", "").strip()
       logger.info(
           "Description VLM reçue avec succès (%d caractères).", len(summary)
       )

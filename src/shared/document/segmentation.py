@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import contextvars
 import json
 from concurrent.futures import ThreadPoolExecutor
 from shared.logging import get_logger
+from shared.llm_usage import advance, start_phase
 from typing import Any
 
 logger = get_logger("segmentation")
@@ -202,10 +204,16 @@ def segment_text(
     def segment_one(idx: int) -> list[dict]:
         sections = _segment_with_llm(chunks[idx], titles, llm_client, chunk_idx=idx, revision=revision)
         logger.info("Chunk %d/%d → %d section(s)", idx + 1, len(chunks), len(sections))
+        advance()
         return sections
 
+    start_phase("segmentation", len(chunks))
     with ThreadPoolExecutor(max_workers=max_workers) as pool:
-        results = list(pool.map(segment_one, range(len(chunks))))
+        futures = [
+            pool.submit(contextvars.copy_context().run, segment_one, i)
+            for i in range(len(chunks))
+        ]
+        results = [future.result() for future in futures]
 
     all_sections = [section for sections in results for section in sections]
     logger.info("Segmentation terminée — %d section(s) au total", len(all_sections))

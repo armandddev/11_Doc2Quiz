@@ -21,7 +21,7 @@ def render_training_quiz():
             )
             btn_profil_trainingQuiz = gr.Button("👤 Mon profil", elem_id="btn_profil")
 
-        btn_quit = gr.Button("← Quitter", elem_id="btn_quit_quiz")
+        btn_quit = gr.Button("← Quitter", elem_id="btn_back")
 
         # Cartouche bleu de la question (titre + intitulé)
         question_header_html = gr.HTML(
