@@ -1,23 +1,25 @@
-# Fonctionnalité Utilisateur : Connexion à un compte
+# Se connecter à Doc2Quiz
 
-## Présentation
+Connectez-vous pour accéder à votre profil, retrouver vos QCM enregistrés et consulter vos entraînements.
 
- La connexion permet à un utilisateur déjà inscrit d'accéder à son espace personnel et aux fonctionnalités associées à son compte.
+![Écran de connexion](../assets/connexion.png)
 
-![Formulaire de connexion](../assets/connexion.png)
+## Connexion
 
-## Se connecter
+1. Saisissez l'adresse e-mail utilisée lors de votre inscription.
+2. Saisissez votre mot de passe.
+3. Cliquez sur **Se connecter**.
 
- 1. Saisir l'adresse e-mail utilisée lors de la création du compte.
- 2. Saisir le mot de passe associé au compte.
- 3. Valider le formulaire de connexion.
+Si les identifiants sont valides, un message de bienvenue s'affiche et vous accédez à l'application.
 
- Si les informations sont correctes, une session utilisateur est créée. Le système récupère le nom, l'adresse e-mail et le rôle de l'utilisateur.
+### La connexion ne fonctionne pas ?
 
-## Erreurs possibles
+- Vérifiez l'adresse e-mail et le mot de passe saisis.
+- Assurez-vous que votre compte a bien été créé.
+- Si vous avez oublié votre mot de passe, contactez la personne qui gère votre accès : aucun lien de réinitialisation n'est proposé sur cet écran.
 
-La connexion échoue si :
+Vous n'avez pas encore de compte ? Consultez le guide [Créer votre compte](00-inscription.md).
 
-- l'adresse e-mail n'existe pas ;
-- le mot de passe est incorrect ;
-- un champ obligatoire est vide.
+---
+
+[← Retour au guide d'accueil](../introduction.md)

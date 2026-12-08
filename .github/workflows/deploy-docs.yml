@@ -39,7 +39,6 @@ jobs:
             docs/user-guide/fonctionnalites/02-creation-qcm.md \
             docs/user-guide/fonctionnalites/03-entrainement.md \
             docs/user-guide/fonctionnalites/04-profil.md \
-            docs/user-guide/faq.md \
             -o docs/user-guide/documentation-utilisateur.pdf \
             --pdf-engine=xelatex \
             --resource-path=.:docs/user-guide:docs/user-guide/fonctionnalites \
@@ -81,16 +80,6 @@ jobs:
               - Création de QCM: fonctionnalites/02-creation-qcm.md
               - Entraînement: fonctionnalites/03-entrainement.md
               - Gestion du profil: fonctionnalites/04-profil.md
-            - FAQ: faq.md
-          EOF
-
-          cat > docs/user-guide/index.md << 'EOF'
-
-          Retrouvez l'ensemble des guides et explications pour l'utilisation de **Doc2Quiz**.
-
-          [Télécharger la version PDF complète](documentation-utilisateur.pdf)
-
-          Utilisez le menu latéral pour naviguer à travers les différentes sections.
           EOF
 
           sed -i 's/<!-- TOC_PDF -->//g' docs/user-guide/introduction.md

@@ -1,20 +1,27 @@
-# Fonctionnalité Utilisateur : Création d'un compte
+# Créer votre compte
 
-## Présentation
+Votre compte vous permet de retrouver vos QCM et vos entraînements dans votre espace personnel.
 
-La création de compte permet à un utilisateur ne possédant pas de compte d'accéder à un formulaire permettant de s'inscrire pour accéder aux fonctionnalités qui seront associées prochainement
+![Écran de création de compte](../assets/inscription.png)
 
-![Formulaire d'inscription](../assets/inscription.png)
+## Inscription pas à pas
 
-## Créer un compte
+1. Ouvrez la page d'inscription.
+2. Renseignez votre **nom**, votre **prénom** et votre **adresse e-mail**.
+3. Choisissez un mot de passe d'au moins **8 caractères**.
+4. Cliquez sur **Créer mon profil**.
 
-1. Saisir un nom ainsi qu'un prénom 
+Les champs marqués d'un astérisque sont obligatoires. L'adresse e-mail doit être disponible : si elle est déjà associée à un compte, utilisez la page de connexion.
 
-2. Saisir une adresse e-mail 
-> Note : L'adresse e-mail ne doit pas être déjà utilisée sur un autre compte
-3. Saisir un mot de passe 
-> Note : Le mot de passe doit contenir au minimum 8 caractères 
-4. Valider le formulaire d'inscription.
+Une fois l'inscription réussie, vous accédez à l'application avec votre nouveau compte.
 
-Si les informations sont correctes, le compte est créé, l'utilisateur peut donc se connecter avec ses identifiants, voir  **[01-inscription.md](../fonctionnalites/01-connexion_compte.md)**
+> **À savoir :** Le formulaire ne permet pas de choisir un rôle. Les fonctionnalités accessibles dépendent du rôle associé à votre compte. En cas de doute, contactez la personne qui gère votre accès.
 
+## Et ensuite ?
+
+- Vous pouvez maintenant [vous connecter](01-connexion_compte.md) à tout moment.
+- Découvrez comment [créer votre premier QCM](02-creation-qcm.md).
+
+---
+
+[← Retour au guide d'accueil](../introduction.md)
