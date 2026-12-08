@@ -4,13 +4,16 @@ Connectez-vous pour accéder à votre profil, retrouver vos QCM enregistrés et 
 
 ![Écran de connexion](../assets/connexion.png)
 
-## Connexion
+!!! info "Avant de vous connecter"
+    Il vous faut un compte Doc2Quiz. Utilisez la même adresse e-mail et le même mot de passe que lors de votre inscription.
+
+## Se connecter pas à pas
 
 1. Saisissez l'adresse e-mail utilisée lors de votre inscription.
 2. Saisissez votre mot de passe.
 3. Cliquez sur **Se connecter**.
 
-Si les identifiants sont valides, un message de bienvenue s'affiche et vous accédez à l'application.
+Si les identifiants sont valides, un message de bienvenue s'affiche et la page d'accueil de l'application s'ouvre. Vous pouvez alors préparer un QCM ou retrouver vos contenus depuis **Mon profil**.
 
 ### La connexion ne fonctionne pas ? 🔐
 

@@ -41,7 +41,7 @@ Que vous prépariez une évaluation ou révisiez une notion, ce guide vous accom
 !!! warning "À retenir"
     Doc2Quiz est un assistant de préparation. Une question générée peut nécessiter une correction ; relisez toujours le QCM avant de le distribuer ou de l'utiliser comme support d'évaluation.
 
-## Un espace adapté à votre compte 👥
+## Un espace adapté à votre compte
 
 L'accès à certaines actions dépend du rôle associé à votre compte. Le formulaire d'inscription ne propose pas de choix de rôle. Si les fonctionnalités affichées ne correspondent pas à votre usage, contactez la personne qui gère votre accès.
 
