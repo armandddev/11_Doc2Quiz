@@ -14,15 +14,23 @@ Sur la page du générateur :
    - **Les deux** pour varier les questions.
 4. Cliquez sur **Générer le QCM**.
 
-Pendant l'analyse et la génération, un indicateur de progression s'affiche. La durée dépend du document et de la disponibilité du service.
+Pendant l'analyse, l'indicateur affiche un pourcentage et l'étape en cours :
+
+1. **Lecture du document** : Doc2Quiz lit le support importé.
+2. **Découpage en sections** : le contenu est organisé en parties pour préparer les questions.
+3. **Génération des questions** : le QCM est créé à partir des sections détectées.
+
+Le pourcentage évolue au fil de ces étapes. La durée dépend notamment du document et de la disponibilité du service.
 
 > **Conseil :** Un support lisible et bien structuré aide l'IA à identifier les notions importantes. Pour un exercice, vérifiez tout particulièrement les données, les formules et le résultat attendu.
+
+> **Si le résultat est vide ou peu adapté :** choisissez **Questions de cours** si le support présente surtout des notions ou des définitions. Le mode **Exercices** convient mieux si le cours décrit une méthode, une règle ou une situation à appliquer. L'IA ne doit pas inventer les informations absentes du support.
 
 ## 2. Relire et améliorer les questions
 
 Les questions apparaissent une par une. Utilisez **Question précédente** et **Question suivante** pour parcourir le questionnaire.
 
-Pour ajuster une question, décrivez la modification souhaitée dans le champ prévu à cet effet, puis envoyez-la avec le bouton fléché. Par exemple :
+Pour ajuster la question affichée, décrivez la modification souhaitée dans le champ prévu à cet effet, puis envoyez-la avec le bouton fléché. La question est actualisée : relisez-la avant de continuer. Par exemple :
 
 - « Reformule l'énoncé avec des mots plus simples. »
 - « Remplace le distracteur B par une erreur fréquente. »
@@ -32,13 +40,15 @@ Lorsque vous arrivez à la dernière question, sélectionnez **Valider toutes le
 
 ## 3. Compléter le questionnaire
 
-Dans le récapitulatif, vous pouvez demander des questions supplémentaires. Choisissez une ou plusieurs sections du cours, puis cliquez sur **Ajouter des questions**. Si vous ne sélectionnez aucune section, Doc2Quiz peut approfondir toutes les sections disponibles.
+Dans le récapitulatif, vous pouvez demander des questions supplémentaires. Dans **Sections à approfondir**, choisissez une seule section ou plusieurs sections proposées : elles définissent les thèmes sur lesquels porteront les nouvelles questions. Cliquez ensuite sur **Ajouter des questions**. Si vous ne sélectionnez aucune section, Doc2Quiz peut approfondir toutes les sections disponibles.
 
-Relisez ensuite les nouvelles questions comme les précédentes. Selon le rôle associé à votre compte, des outils complémentaires de correction peuvent également être proposés.
+![Bloc « Approfondir le QCM » avec plusieurs sections sélectionnées](../assets/appronfondir_qcm.png)
+
+Relisez ensuite les nouvelles questions comme les précédentes.
 
 ## 4. Enregistrer, s'entraîner ou exporter
 
-Avec un compte connecté, le QCM est conservé dans **Mon profil**. Selon votre rôle, vous pourrez ensuite le corriger, le rouvrir, vous entraîner ou l'exporter.
+Avec un compte connecté, le QCM est conservé dans **Mon profil**. Les actions proposées après la génération dépendent du rôle associé à votre compte. Les enseignants disposent notamment d'outils de correction ; les étudiants peuvent consulter, exporter et utiliser le QCM pour s'entraîner.
 
 Les formats d'export disponibles sont :
 
@@ -49,6 +59,16 @@ Les formats d'export disponibles sont :
 | **XML** | Échange au format XML Moodle. |
 
 > **Avant de partager un PDF :** l'export comporte les bonnes réponses et les retours associés. Vérifiez qu'il s'agit bien de la version que vous souhaitez transmettre.
+
+### Corriger un QCM en tant qu'enseignant
+
+Après avoir choisi **Exporter / Enregistrer le QCM**, l'espace enseignant permet de revoir et de corriger les questions :
+
+1. Sélectionnez une question dans **Question à corriger** pour afficher son énoncé, ses options et la réponse proposée.
+2. Dans **Corrections à appliquer**, indiquez les changements souhaités, une consigne par question. Par exemple : `Question 1 : la bonne réponse devrait être B.` Vous pouvez laisser une ligne vide pour une question que vous ne souhaitez pas modifier.
+3. Cliquez sur **Corriger avec l'IA**, puis vérifiez les modifications affichées avant d'exporter le QCM.
+
+La correction est proposée par l'IA à partir de vos consignes ; vérifiez en particulier la bonne réponse et les options avant de partager le questionnaire.
 
 ## Garder la main sur le résultat
 

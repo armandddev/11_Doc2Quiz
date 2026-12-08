@@ -29,9 +29,11 @@ Les résultats sont conservés dans le profil associé au compte connecté. Une 
 
 ## Votre contexte de génération
 
-La section **Mon contexte** présente, lorsqu'il existe, un résumé de retours fournis au fil de vos interactions avec les questions. Ces retours peuvent aider Doc2Quiz à mieux orienter de prochaines générations ; ils ne changent pas le modèle d'IA.
+Lorsque vous êtes connecté, certaines corrections que vous donnez au cours de la préparation d'un QCM sont conservées dans votre profil. Doc2Quiz en tire automatiquement un résumé des retours et des attentes qui reviennent. Ce résumé est ajouté aux prochaines générations et aux demandes de questions supplémentaires pour mieux les orienter.
 
-Le bouton **Réinitialiser mon contexte** supprime les retours utilisés et le résumé correspondant. Une confirmation vous sera demandée.
+Dans **Mon contexte**, vous pouvez consulter ce résumé, sa date de mise à jour et le nombre de retours pris en compte. Le contexte sert de consigne complémentaire : il ne modifie ni n'entraîne le modèle d'IA, et ne garantit pas que chaque nouvelle question suivra parfaitement vos préférences.
+
+Le bouton **Réinitialiser mon contexte** demande une confirmation, puis supprime définitivement les retours enregistrés pour le contexte et leur résumé. Les générations suivantes repartent sans ces préférences ; vos QCM enregistrés, votre profil et votre historique d'entraînement ne sont pas supprimés.
 
 ## Supprimer votre compte
 
