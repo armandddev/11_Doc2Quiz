@@ -134,6 +134,24 @@ def test_apercu_utilise_la_reponse_corrigee():
     assert html.index("background:#e8f4fd") > html.index("A. Ancienne")
 
 
+def test_apercu_options_sans_lettres_ne_marque_que_la_bonne_position():
+    html = render_qcm_html(
+        [{
+            "question": "Question",
+            "options": [
+                "Chiffrement par addition",
+                "Chiffrement par multiplication",
+                "Exponentiation modulo n",
+                "Chiffrement par soustraction",
+            ],
+            "correct": "C",
+        }]
+    )
+
+    assert html.count("✓ Correcte") == 1
+    assert html.index("✓ Correcte") > html.index("Exponentiation modulo n")
+
+
 def test_corriger_question_utilise_l_erreur_signalee():
     class FauxClient:
         def generate_text(self, prompt, **kwargs):

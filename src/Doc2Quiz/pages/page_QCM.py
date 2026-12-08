@@ -1,5 +1,6 @@
 from pathlib import Path
 import html
+import re
 import gradio as gr
 
 # Mémoire globale des questions pour la session courante
@@ -55,12 +56,6 @@ def render_qcm_html(data=None, current_index: int = 0, total_questions: int = No
             or ""
         ).strip().upper()
 
-        correct_letter = (
-            correct_value[0]
-            if correct_value and correct_value[0].isalpha()
-            else ""
-        )
-
         parts.append(f"""
         <div style="background:#f8f9fa;border-left:4px solid #1B57A1;
                     border-radius:8px;padding:20px 22px;margin-bottom:20px;
@@ -80,16 +75,21 @@ def render_qcm_html(data=None, current_index: int = 0, total_questions: int = No
           <div style="display:flex;flex-direction:column;gap:8px;">
         """)
 
-        for opt in options:
+        for option_index, opt in enumerate(options):
             if not opt:
                 continue
-            letter = opt[0].upper()
+            label_match = re.match(r"^\s*([A-D])(?:[.)]\s*|$)", opt, re.IGNORECASE)
+            letter = (
+                label_match.group(1).upper()
+                if label_match
+                else chr(ord("A") + option_index)
+            )
+            option_value = opt.strip().upper()
+            option_text = re.sub(r"^\s*[A-D][.)]\s*", "", option_value).strip()
             is_correct = (
-                letter == correct_letter
-                and (
-                    correct_value == letter
-                    or correct_value == opt.strip().upper()
-                )
+                correct_value == letter
+                or correct_value == option_value
+                or correct_value == option_text
             )
             bg = "#e8f4fd" if is_correct else "#ffffff"
             border = "#1B57A1" if is_correct else "#d1d5db"
