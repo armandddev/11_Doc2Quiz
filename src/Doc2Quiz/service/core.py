@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 from difflib import SequenceMatcher
 import html
+import math
 import random
 import re
 
@@ -36,9 +37,60 @@ _LEVEL_LABELS = {
 
 _REVISION_LABELS = {
     "Questions de cours": "une question de cours théorique (définition, concept, mécanisme)",
-    "Exercices":          "une question d'application pratique (calcul, démarche, cas concret)",
+    "Exercices":          "un exercice d'application pratique sous forme de QCM",
     "Les deux":           "une question de cours OU d'application pratique",
 }
+
+
+def _build_qcm_format(revision_type: str) -> str:
+    exercise_rules = ""
+    if revision_type == "Exercices":
+        exercise_rules = (
+            "- L'énoncé doit demander d'appliquer une formule, une propriété ou une méthode "
+            "(ou une procédure ou un critère) à des données ou à une situation concrète, "
+            "et non de réciter ou reconnaître une définition ou un théorème\n"
+            "- Les nombres, formules, hypothèses et propriétés utilisés dans l'exercice doivent "
+            "être explicitement présents dans le cours ; n'ajoute pas de nombres absents. "
+            "Si le cours ne donne pas de valeurs numériques, propose une application qualitative "
+            "fondée sur une situation décrite par le cours\n"
+            "- Tu peux ajouter un contexte narratif (par exemple Alice ou Bob), mais uniquement "
+            "comme habillage : il ne doit ajouter aucune donnée ni connaissance externe\n"
+            "- Résous l'exercice avant de créer les options, vérifie le résultat avec la formule "
+            "ou la règle du cours, puis assure-toi que l'option marquée correcte contient bien "
+            "le résultat ou la décision attendue\n"
+            "- Recalcule les opérations arithmétiques au lieu de recopier un résultat du cours ; "
+            "si le résultat imprimé contredit les données, utilise le résultat recalculé ; "
+            "si les données elles-mêmes sont contradictoires, choisis un autre exercice\n"
+            "- Le feedback de la bonne réponse doit montrer brièvement le calcul ou le raisonnement "
+            "qui la justifie\n"
+        )
+
+    return (
+        "Réponds UNIQUEMENT avec un objet JSON valide, sans markdown, sans texte autour.\n"
+        "N'ajoute jamais de commentaire, de raisonnement ou de balise <think>.\n"
+        "Format attendu :\n"
+        '{"question": "...", "options": ["A. ...", "B. ...", "C. ...", "D. ..."], '
+        '"feedbacks": ["pourquoi A", "pourquoi B", "pourquoi C", "pourquoi D"], '
+        '"correct": "A"}\n\n'
+        "Règles :\n"
+        "- La question teste la compréhension, pas la mémorisation mot pour mot\n"
+        "- Le document fourni est l'unique source de faits, formules, définitions et hypothèses. "
+        "Tu peux effectuer les calculs qui découlent directement de ces données et règles, mais "
+        "n'importe aucun autre fait, formule ou théorème de tes connaissances générales\n"
+        "- N'utilise que les informations et formules établies sans ambiguïté dans le cours. "
+        "Respecte leurs hypothèses ; ne confonds pas deux théorèmes proches. "
+        "Si un passage est incomplet ou mal reconnu, n'en tire pas une question. "
+        "Pour un calcul, vérifie les résultats imprimés à partir des données et de la formule "
+        "avant de les réutiliser\n"
+        "- 4 options plausibles ET toutes différentes, une seule correcte\n"
+        '- "feedbacks" contient 4 phrases courtes, dans le même ordre que les options, '
+        "expliquant pourquoi chaque option est correcte ou incorrecte\n"
+        "- Écris les formules mathématiques en texte simple (ex: 'a puissance 13 modulo n'), pas en LaTeX\n"
+        '- "correct" contient uniquement la lettre : A, B, C ou D, et doit correspondre '
+        "à l'option que tes feedbacks présentent comme correcte\n"
+        f"{exercise_rules}"
+    )
+
 
 # Différentes facon de générer un question 
 _ANGLES = [
@@ -49,6 +101,17 @@ _ANGLES = [
     "le résultat ou la conséquence d'une instruction ou d'un mécanisme du texte",
     "la syntaxe ou la raison d'être d'un élément du texte",
 ]
+
+_EXERCISE_ANGLES = [
+    "l'application d'une règle du cours à un cas concret",
+    "le choix de l'étape suivante dans une procédure décrite",
+    "la conséquence d'une décision dans une situation du cours",
+]
+
+
+def _get_question_angle(revision_type: str, excluded_count: int) -> str:
+    angles = _EXERCISE_ANGLES if revision_type == "Exercices" else _ANGLES
+    return angles[excluded_count % len(angles)]
 
 
 # Extraction
@@ -135,6 +198,90 @@ def _is_valid_qcm_payload(
     )
 
 
+_EXERCISE_RECALL_RE = re.compile(
+    r"\b(?:qu['’]est-ce qu(?:e|un|une)?|"
+    r"quelle est la définition|donne(?:z)? la définition|défin(?:is|issez)|"
+    r"citez|énumérez|nommez|quel est le rôle|"
+    r"quel est le chiffrement utilisé)\b",
+    flags=re.IGNORECASE,
+)
+
+
+def _expected_rsa_public_exponent(question: str, source_text: str) -> int | None:
+    if not re.search(r"\bvaleur de e\b", question, flags=re.IGNORECASE):
+        return None
+
+    question_values = {
+        name.casefold(): int(value)
+        for name, value in re.findall(
+            r"\b([nd])\s*=\s*(\d+)\b", question, flags=re.IGNORECASE
+        )
+    }
+    source_values = {
+        name.casefold(): int(value)
+        for name, value in re.findall(
+            r"\b([pq])\s*=\s*(\d+)\b", source_text, flags=re.IGNORECASE
+        )
+    }
+    if not {"n", "d"}.issubset(question_values) or not {"p", "q"}.issubset(source_values):
+        return None
+
+    p, q = source_values["p"], source_values["q"]
+    modulus, private_exponent = question_values["n"], question_values["d"]
+    if p * q != modulus:
+        return None
+
+    phi_n = (p - 1) * (q - 1)
+    if math.gcd(private_exponent, phi_n) != 1:
+        return None
+    return pow(private_exponent, -1, phi_n)
+
+
+def _exercise_validation_error(
+    question: str,
+    options: list[str],
+    correct: str,
+    source_text: str,
+) -> str:
+    """Reject theory-only exercise questions and check simple numeric results."""
+    number_pattern = r"(?<![\w.])[-+]?\d+(?:[.,]\d+)?(?!\w)"
+    source_values = set(re.findall(number_pattern, source_text))
+    question_values = set(re.findall(number_pattern, question))
+    if not question_values.issubset(source_values):
+        return "donnée numérique absente du support"
+
+    is_coprime_count = re.search(
+        r"\bnombre d'entiers\b.*?\bpremiers? avec\s+(\d+)\b",
+        question,
+        flags=re.IGNORECASE,
+    )
+    if _EXERCISE_RECALL_RE.search(question) and not is_coprime_count:
+        return "question de cours au lieu d'un exercice d'application"
+
+    expected = _expected_rsa_public_exponent(question, source_text)
+    if expected is None and is_coprime_count:
+        limit = int(is_coprime_count.group(1))
+        expected = sum(math.gcd(value, limit) == 1 for value in range(1, limit + 1))
+    elif expected is None and re.search(r"\bproduit\b", question, flags=re.IGNORECASE):
+        assignments = {
+            name.casefold(): int(value)
+            for name, value in re.findall(r"\b([a-z])\s*=\s*(\d+)\b", question, flags=re.IGNORECASE)
+        }
+        if "p" in assignments and "q" in assignments:
+            expected = assignments["p"] * assignments["q"]
+
+    if expected is None:
+        return ""
+
+    option_index = ord(correct) - ord("A")
+    if option_index < 0 or option_index >= len(options):
+        return "lettre de réponse correcte invalide"
+    selected_values = re.findall(r"(?<![\w.])\d+(?![\w.])", options[option_index])
+    if len(selected_values) != 1 or int(selected_values[0]) != expected:
+        return "résultat numérique incohérent avec le calcul demandé"
+    return ""
+
+
 # Generate question
 
 def generate_qcm_question(
@@ -156,24 +303,7 @@ def generate_qcm_question(
     revision_label = _REVISION_LABELS.get(revision_type, "une question de compréhension")
     mode = prompt_mode or settings.prompt_mode
     source_block = _build_context_block(source_text, section_title, mode)
-    JSON_FORMAT = (
-        "Réponds UNIQUEMENT avec un objet JSON valide, sans markdown, sans texte autour.\n"
-        "N'ajoute jamais de commentaire, de raisonnement ou de balise <think>.\n"
-        "Format attendu :\n"
-        '{"question": "...", "options": ["A. ...", "B. ...", "C. ...", "D. ..."], '
-        '"feedbacks": ["pourquoi A", "pourquoi B", "pourquoi C", "pourquoi D"], '
-        '"correct": "A"}\n\n'
-        "Règles :\n"
-        "- La question teste la compréhension, pas la mémorisation mot pour mot\n"
-        "- La question porte UNIQUEMENT sur le sujet du texte source : "
-        "aucun exemple d'un autre domaine (commerce, vie courante, etc.)\n"
-        "- 4 options plausibles ET toutes différentes, une seule correcte\n"
-        '- "feedbacks" contient 4 phrases courtes, dans le même ordre que les options, '
-        "expliquant pourquoi chaque option est correcte ou incorrecte\n"
-        "- Écris les formules mathématiques en texte simple (ex: 'a puissance 13 modulo n'), pas en LaTeX\n"
-        '- "correct" contient uniquement la lettre : A, B, C ou D, et doit correspondre '
-        "à l'option que tes feedbacks présentent comme correcte"
-    )
+    JSON_FORMAT = _build_qcm_format(revision_type)
 
     exclusion_prompt = ""
     angle_prompt = ""
@@ -184,7 +314,7 @@ def generate_qcm_question(
             + "\n".join(f"- {question}" for question in excluded_questions)
             + "\n"
         )
-        angle = _ANGLES[len(excluded_questions) % len(_ANGLES)]
+        angle = _get_question_angle(revision_type, len(excluded_questions))
         angle_prompt = (
             f"\nLa nouvelle question doit porter sur : {angle}. "
             "Elle doit traiter une notion différente des questions ci-dessus.\n"
@@ -197,7 +327,11 @@ def generate_qcm_question(
         "correspondent clairement au contexte de cette question. Si l'historique "
         "signale des consignes incompatibles sans résolution, ne tente pas de "
         "les satisfaire simultanément : privilégie la cohérence avec le texte "
-        "source et n'invente pas de règle pour trancher.\n\n"
+        "source et n'invente pas de règle pour trancher. Ces préférences ne "
+        "remplacent ni le contenu du cours ni le format demandé : le champ "
+        "'correct' contient une lettre, tandis que les options contiennent les "
+        "réponses et peuvent inclure des nombres si l'exercice l'exige. Garde "
+        "le vocabulaire technique nécessaire au cours.\n\n"
         if context_summary and context_summary.strip()
         else ""
     )
@@ -232,6 +366,25 @@ def generate_qcm_question(
         f"{angle_prompt}"
         f"{JSON_FORMAT}"
     )
+    prompt_exercise_retry = (
+        "Ta proposition précédente était une question de cours, pas un exercice. "
+        "Recommence avec une application concrète d'une règle, d'une méthode ou d'une procédure "
+        "du support. Une situation qualitative convient si le cours ne fournit pas de nombres ; "
+        "n'invente aucun fait ni aucune valeur.\n\n"
+        f"{source_block}{exclusion_prompt}{JSON_FORMAT}"
+    )
+    prompt_calculation_retry = (
+        "Le résultat numérique de ta proposition précédente était faux. Recalcule l'opération "
+        "à partir des données de l'énoncé, puis vérifie que l'option marquée correcte contient "
+        "exactement le résultat.\n\n"
+        f"{source_block}{exclusion_prompt}{JSON_FORMAT}"
+    )
+    prompt_grounding_retry = (
+        "Ta proposition précédente a introduit des valeurs numériques absentes du support. "
+        "Utilise uniquement les nombres du support, ou formule une application qualitative "
+        "sans nombres si le cours n'en fournit pas.\n\n"
+        f"{source_block}{exclusion_prompt}{JSON_FORMAT}"
+    )
 
     last_result: dict | None = None
     last_reason = ""
@@ -244,6 +397,12 @@ def generate_qcm_question(
             prompt = prompt_initial
         elif last_reason == "déjà présente":
             prompt = prompt_duplicate
+        elif last_reason == "question de cours au lieu d'un exercice d'application":
+            prompt = prompt_exercise_retry
+        elif last_reason == "donnée numérique absente du support":
+            prompt = prompt_grounding_retry
+        elif last_reason == "résultat numérique incohérent avec le calcul demandé":
+            prompt = prompt_calculation_retry
         else:
             prompt = prompt_verbatim
 
@@ -299,6 +458,19 @@ def generate_qcm_question(
             logger.warning("JSON invalide ou sortie répétitive (tentative %d)", attempt + 1)
             continue
 
+        if revision_type == "Exercices":
+            exercise_error = _exercise_validation_error(
+                question_text, options, correct, source_text
+            )
+            if exercise_error:
+                last_reason = exercise_error
+                logger.warning(
+                    "Tentative %d rejetée — exercice invalide : %s",
+                    attempt + 1,
+                    exercise_error,
+                )
+                continue
+
         is_duplicate = any(
             SequenceMatcher(
                 None,
@@ -331,9 +503,11 @@ def generate_qcm_question(
         }
 
     logger.error(
-        "Échec anti-verbatim après %d tentatives — retour de la dernière question",
+        "Échec génération après %d tentatives — retour de la dernière question",
         settings.anti_verbatim_max_retries + 1,
     )
+    if revision_type == "Exercices" and last_reason:
+        return {"question": "", "options": [], "correct": "", "type": "qcm"}
     return last_result or {"question": "", "options": [], "correct": "", "type": "qcm"}
 
 
@@ -351,24 +525,7 @@ async def generate_qcm_question_async(
     level_label    = _LEVEL_LABELS.get(level, "niveau universitaire généraliste")
     revision_label = _REVISION_LABELS.get(revision_type, "une question de compréhension")
 
-    JSON_FORMAT = (
-        "Réponds UNIQUEMENT avec un objet JSON valide, sans markdown, sans texte autour.\n"
-        "N'ajoute jamais de commentaire, de raisonnement ou de balise <think>.\n"
-        "Format attendu :\n"
-        '{"question": "...", "options": ["A. ...", "B. ...", "C. ...", "D. ..."], '
-        '"feedbacks": ["pourquoi A", "pourquoi B", "pourquoi C", "pourquoi D"], '
-        '"correct": "A"}\n\n'
-        "Règles :\n"
-        "- La question teste la compréhension, pas la mémorisation mot pour mot\n"
-        "- La question porte UNIQUEMENT sur le sujet du texte source : "
-        "aucun exemple d'un autre domaine (commerce, vie courante, etc.)\n"
-        "- 4 options plausibles ET toutes différentes, une seule correcte\n"
-        '- "feedbacks" contient 4 phrases courtes, dans le même ordre que les options, '
-        "expliquant pourquoi chaque option est correcte ou incorrecte\n"
-        "- Écris les formules mathématiques en texte simple (ex: 'a puissance 13 modulo n'), pas en LaTeX\n"
-        '- "correct" contient uniquement la lettre : A, B, C ou D, et doit correspondre '
-        "à l'option que tes feedbacks présentent comme correcte"
-    )
+    JSON_FORMAT = _build_qcm_format(revision_type)
 
     exclusion_prompt = ""
     angle_prompt = ""
@@ -379,7 +536,7 @@ async def generate_qcm_question_async(
             + "\n".join(f"- {question}" for question in excluded_questions)
             + "\n"
         )
-        angle = _ANGLES[len(excluded_questions) % len(_ANGLES)]
+        angle = _get_question_angle(revision_type, len(excluded_questions))
         angle_prompt = (
             f"\nLa nouvelle question doit porter sur : {angle}. "
             "Elle doit traiter une notion différente des questions ci-dessus.\n"
@@ -412,6 +569,28 @@ async def generate_qcm_question_async(
         f"{angle_prompt}"
         f"{JSON_FORMAT}"
     )
+    prompt_exercise_retry = (
+        "Ta proposition précédente était une question de cours, pas un exercice. "
+        "Recommence avec une application concrète d'une règle, d'une méthode ou d'une procédure "
+        "du support. Une situation qualitative convient si le cours ne fournit pas de nombres ; "
+        "n'invente aucun fait ni aucune valeur.\n\n"
+        f"Texte source :\n{source_text}\n\n"
+        f"{exclusion_prompt}{JSON_FORMAT}"
+    )
+    prompt_calculation_retry = (
+        "Le résultat numérique de ta proposition précédente était faux. Recalcule l'opération "
+        "à partir des données de l'énoncé, puis vérifie que l'option marquée correcte contient "
+        "exactement le résultat.\n\n"
+        f"Texte source :\n{source_text}\n\n"
+        f"{exclusion_prompt}{JSON_FORMAT}"
+    )
+    prompt_grounding_retry = (
+        "Ta proposition précédente a introduit des valeurs numériques absentes du support. "
+        "Utilise uniquement les nombres du support, ou formule une application qualitative "
+        "sans nombres si le cours n'en fournit pas.\n\n"
+        f"Texte source :\n{source_text}\n\n"
+        f"{exclusion_prompt}{JSON_FORMAT}"
+    )
 
     last_result: dict | None = None
     last_reason = ""
@@ -421,6 +600,12 @@ async def generate_qcm_question_async(
             prompt = prompt_initial
         elif last_reason == "déjà présente":
             prompt = prompt_duplicate
+        elif last_reason == "question de cours au lieu d'un exercice d'application":
+            prompt = prompt_exercise_retry
+        elif last_reason == "donnée numérique absente du support":
+            prompt = prompt_grounding_retry
+        elif last_reason == "résultat numérique incohérent avec le calcul demandé":
+            prompt = prompt_calculation_retry
         else:
             prompt = prompt_verbatim
 
@@ -472,6 +657,19 @@ async def generate_qcm_question_async(
             logger.warning("JSON invalide ou sortie répétitive (tentative %d)", attempt + 1)
             continue
 
+        if revision_type == "Exercices":
+            exercise_error = _exercise_validation_error(
+                question_text, options, correct, source_text
+            )
+            if exercise_error:
+                last_reason = exercise_error
+                logger.warning(
+                    "Tentative %d rejetée — exercice invalide : %s",
+                    attempt + 1,
+                    exercise_error,
+                )
+                continue
+
         is_duplicate = any(
             SequenceMatcher(
                 None,
@@ -504,9 +702,11 @@ async def generate_qcm_question_async(
         }
 
     logger.error(
-        "Échec anti-verbatim après %d tentatives — retour de la dernière question",
+        "Échec génération après %d tentatives — retour de la dernière question",
         settings.anti_verbatim_max_retries + 1,
     )
+    if revision_type == "Exercices" and last_reason:
+        return {"question": "", "options": [], "correct": "", "type": "qcm"}
     return last_result or {"question": "", "options": [], "correct": "", "type": "qcm"}
 
 def _build_context_block(source_text: str, section_title: str, prompt_mode: str) -> str:

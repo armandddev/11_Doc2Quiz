@@ -4,6 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
+from Doc2Quiz.ollama_client import OllamaWrapper
+from Doc2Quiz.service.core import _exercise_validation_error, generate_qcm_question
 from shared.document.models import Section
 from shared.document.segmentation import segment_text, _chunk_text
 from shared.document import extraction
@@ -92,8 +94,6 @@ def test_summarize_text_n_a_aucun_appelant():
 
 
 def test_generation_sans_resume_dans_le_prompt():
-    from Doc2Quiz.service.core import generate_qcm_question
-
     reponse = (
         '{"question": "Quel est le rôle de la dérivation ?", '
         '"options": ["A. Mesurer une variation", "B. Trier des données", '
@@ -107,7 +107,97 @@ def test_generation_sans_resume_dans_le_prompt():
     assert llm.calls == 1
     prompt = llm.prompts[0].lower()
     assert "résumé" not in prompt and "summary" not in prompt
-    
+
+
+@pytest.mark.integration
+def test_exercice_non_numerique_est_accepte_des_le_premier_essai():
+    client = OllamaWrapper(timeout_s=600.0, max_retries=1)
+    if not client.is_server_running():
+        pytest.skip(f"Serveur Ollama inaccessible : {client.base_url}")
+
+    source = (
+        "La procédure vérifie un critère. Si celui-ci n'est pas satisfait, "
+        "elle passe à l'étape suivante."
+    )
+    metrics = {}
+    result = generate_qcm_question(
+        source,
+        "BUT",
+        "Exercices",
+        client,
+        context_summary=(
+            "Les réponses doivent être des lettres, pas des chiffres.\n"
+            "Les réponses ne doivent pas être des valeurs numériques."
+        ),
+        metrics=metrics,
+    )
+
+    assert metrics["attempts"] == 1
+    assert result["question"]
+    assert not re.search(r"\d", result["question"])
+    assert len(result["options"]) == 4
+    assert result["correct"] in {"A", "B", "C", "D"}
+
+
+def test_exercice_rejette_un_produit_faux_et_accepte_le_bon_resultat():
+    question = (
+        "Alice et Bob ont choisi p=11 et q=13. Quel est le produit n de ces deux nombres ?"
+    )
+    source = (
+        "Pour le RSA, n est le produit des nombres premiers p et q. "
+        "L'exemple utilise p=11 et q=13."
+    )
+    wrong_options = ["A. 120", "B. 147", "C. 170", "D. 200"]
+    correct_options = ["A. 143", "B. 147", "C. 170", "D. 200"]
+
+    assert _exercise_validation_error(question, wrong_options, "B", source)
+    assert _exercise_validation_error(question, correct_options, "A", source) == ""
+
+
+def test_exercice_rejette_une_question_de_restitution():
+    question = "Quel est le chiffrement utilisé pour chaque bloc du message ?"
+    options = [
+        "A. Chiffrement par addition",
+        "B. Chiffrement par multiplication",
+        "C. Exponentiation modulo n",
+        "D. Chiffrement par soustraction",
+    ]
+
+    assert _exercise_validation_error(question, options, "C", "Le RSA chiffre chaque bloc.") == (
+        "question de cours au lieu d'un exercice d'application"
+    )
+
+
+def test_exercice_rejette_les_valeurs_numeriques_absentes_du_support():
+    question = "Calculez 5 fois 7."
+
+    assert _exercise_validation_error(
+        question,
+        ["A. 35", "B. 12", "C. 2", "D. 57"],
+        "A",
+        "Le produit de deux nombres p et q donne n.",
+    ) == "donnée numérique absente du support"
+
+
+def test_exercice_valide_le_nombre_de_coprimes():
+    question = "Quel est le nombre d'entiers entre 1 et 30 qui sont premiers avec 30 ?"
+
+    options = ["A. 8", "B. 6", "C. 4", "D. 2"]
+    source = "L'indicatrice d'Euler compte les entiers entre 1 et n premiers avec n=30."
+    assert _exercise_validation_error(question, options, "A", source) == ""
+    assert _exercise_validation_error(question, options, "B", source)
+
+
+def test_exercice_verifie_l_inverse_modulaire_rsa():
+    question = "Quelle est la valeur de e pour le RSA avec n=143 et d=113 ?"
+    source = "On choisit p=11 et q=13. On a n=143, phi(n)=120 et e=17, d=113."
+    wrong_options = ["A. 2", "B. 3", "C. 5", "D. 7"]
+    correct_options = ["A. 2", "B. 3", "C. 5", "D. 17"]
+
+    assert _exercise_validation_error(question, wrong_options, "D", source)
+    assert _exercise_validation_error(question, correct_options, "D", source) == ""
+
+
 ECHANTILLON = [
     ("Calculez la vitesse : 84 / 7 = 12 m/s.", "calcul"),
     ("Résolvez 3x² - 5x - 7 = 0.", "calcul"),
