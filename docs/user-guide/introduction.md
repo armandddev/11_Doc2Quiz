@@ -1,4 +1,4 @@
-# Doc2Quiz — le guide pour créer, partager et réviser 🌱
+# Doc2Quiz — le guide pour créer, partager et réviser 
 
 ![Logo Doc2Quiz](assets/logo.png)
 
