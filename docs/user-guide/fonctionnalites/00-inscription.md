@@ -1,20 +1,36 @@
-# Fonctionnalité Utilisateur : Création d'un compte
+# Créer votre compte
 
-## Présentation
+Votre compte vous permet de retrouver vos QCM et vos entraînements dans votre espace personnel.
 
-La création de compte permet à un utilisateur ne possédant pas de compte d'accéder à un formulaire permettant de s'inscrire pour accéder aux fonctionnalités qui seront associées prochainement
+![Écran de création de compte](../assets/inscription.png)
 
-![Formulaire d'inscription](../assets/inscription.png)
+!!! info "Avant de commencer"
+    Préparez une adresse e-mail valide et un mot de passe d'au moins **8 caractères**. L'adresse e-mail ne peut être associée qu'à un seul compte.
 
-## Créer un compte
+## Créer votre profil pas à pas
 
-1. Saisir un nom ainsi qu'un prénom 
+1. Ouvrez la page d'inscription.
+2. Saisissez votre **nom** et votre **prénom**.
+3. Indiquez votre **adresse e-mail** : elle servira ensuite à vous connecter.
+4. Choisissez un mot de passe d'au moins **8 caractères**.
+5. Cliquez sur **Créer mon profil**.
 
-2. Saisir une adresse e-mail 
-> Note : L'adresse e-mail ne doit pas être déjà utilisée sur un autre compte
-3. Saisir un mot de passe 
-> Note : Le mot de passe doit contenir au minimum 8 caractères 
-4. Valider le formulaire d'inscription.
+Tous les champs marqués d'un astérisque sont obligatoires. Après validation, un message confirme la création du compte et l'écran de connexion s'affiche. Connectez-vous avec l'adresse e-mail et le mot de passe que vous venez de choisir pour ouvrir votre espace.
 
-Si les informations sont correctes, le compte est créé, l'utilisateur peut donc se connecter avec ses identifiants, voir  **[01-inscription.md](../fonctionnalites/01-connexion_compte.md)**
+### Un problème lors de l'inscription ?
 
+- **Un champ est manquant :** vérifiez le nom, le prénom, l'adresse e-mail et le mot de passe.
+- **L'adresse e-mail est déjà utilisée :** vous avez peut-être déjà un compte. Passez à [la connexion](01-connexion_compte.md).
+- **Le mot de passe est trop court :** choisissez-en un d'au moins 8 caractères.
+
+!!! info "À savoir"
+    Le formulaire ne permet pas de choisir un rôle. Les fonctionnalités accessibles dépendent du rôle associé à votre compte. En cas de doute, contactez la personne qui gère votre accès.
+
+## Et ensuite ?
+
+- Vous pouvez maintenant [vous connecter](01-connexion_compte.md) à tout moment.
+- Découvrez comment [créer votre premier QCM](02-creation-qcm.md).
+
+---
+
+[← Retour au guide d'accueil](../introduction.md)
