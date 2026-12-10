@@ -96,7 +96,7 @@ src/
 │   ├─ pages/                      # Un fichier par écran
 │   ├─ service/                    # Logique métier
 │   │   ├─ core.py                 # Génération et extension de QCM
-│   │   ├─ prompts.py, vlm_prompts.py
+│   │   ├─ prompts.py              # Consignes envoyées au modèle
 │   │   ├─ vlm_service.py          # Description des images
 │   │   ├─ modif_service.py        # Correction des questions
 │   │   ├─ feedback_service.py     # Retours utilisateur
