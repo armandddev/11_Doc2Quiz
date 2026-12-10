@@ -115,6 +115,16 @@ async def update_user_profile(
 
 
 async def delete_user_account(user_id: str) -> bool:
+    """Supprime le compte et toutes les données de l'utilisateur."""
     db = get_db()
+    for collection in (
+        db.questions,
+        db.generations,
+        db.feedbacks,
+        db.context_summaries,
+        db.training_results,
+        db.documents,
+    ):
+        await collection.delete_many({"user_id": user_id})
     result = await db.users.delete_one({"_id": ObjectId(user_id)})
     return result.deleted_count > 0

@@ -17,7 +17,7 @@ class FauxClientLLM:
         self.nombre_appels = 0
         self.prompts = []
 
-    def generate_text(self, prompt):
+    def generate_text(self, prompt, **kwargs):
         self.nombre_appels += 1
         self.prompts.append(prompt)
         return SimpleNamespace(
@@ -31,6 +31,12 @@ class FauxClientLLM:
                         "D. Stocker l'eau",
                     ],
                     "correct": "A",
+                    "feedbacks": [
+                        "Correct.",
+                        "Incorrect.",
+                        "Incorrect.",
+                        "Incorrect.",
+                    ],
                 }
             )
         )
@@ -42,9 +48,12 @@ def test_benchmark_pipeline_qcm_sans_reseau(tmp_path, monkeypatch):
         lambda sections: sections,
     )
     monkeypatch.setattr(
-        "shared.document.segmentation.summarize_text",
-        lambda text, summary_generator=None: text[:80],
-    )
+    "shared.document.extraction.segment_text",
+    lambda text, titles, llm_client, revision="Les deux": [
+        {"title": f"Section {i}", "text": f"Contenu de la section {i}."}
+        for i in range(1, 4)
+    ],
+)
 
     fichier = tmp_path / "cours.md"
     fichier.write_text(

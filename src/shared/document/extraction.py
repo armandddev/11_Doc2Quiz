@@ -57,6 +57,21 @@ def extractPlainTextFromTreeWithVLM(tree: list, vlm_service: VLMService, base_di
             text_parts.append(node_text)
     return "\n\n".join(text_parts)
 
+IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp")
+
+
+def _resolve_local_image(src: str, base_dir: str | None) -> str | None:
+    """Renvoie le chemin d'une image seulement si elle est dans le dossier du document."""
+    if not base_dir or not src.lower().endswith(IMAGE_EXTENSIONS):
+        return None
+    base = os.path.realpath(base_dir)
+    path = os.path.realpath(os.path.join(base, src))
+    if os.path.commonpath([base, path]) != base or not os.path.isfile(path):
+        return None
+    return path
+
+
+
 
 def _process_node_with_vlm(node: dict, vlm_service: VLMService, base_dir: str = None) -> str:
     node_type = node.get("type")
@@ -74,10 +89,8 @@ def _process_node_with_vlm(node: dict, vlm_service: VLMService, base_dir: str = 
                 image_bytes = base64.b64decode(base64_data)
                 summary = vlm_service.describe_image(image_bytes, context=alt)
             # Cas 2 : fichier local sur le disque
-            elif base_dir and os.path.exists(os.path.join(base_dir, src)):
-                summary = vlm_service.describe_image(os.path.join(base_dir, src), context=alt)
-            elif os.path.exists(src):
-                summary = vlm_service.describe_image(src, context=alt)
+            elif path := _resolve_local_image(src, base_dir):
+                summary = vlm_service.describe_image(path, context=alt)
             else:
                 summary = f"[Image non résolue : {alt or src}]"
         except Exception:

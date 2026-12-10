@@ -3,6 +3,7 @@ import asyncio
 import re
 import gradio as gr
 import html
+from html import escape
 from service.auth_service import handle_login, handle_register
 from service.import_service import import_qcm_from_file
 from service.qcm_parser import QcmImportError
@@ -108,7 +109,7 @@ async def on_generate_qcm_and_display(app_context):
         print(f"[ERREUR] Génération QCM : {e}", flush=True)
         html = (
             f"<p style='color:red;text-align:center;padding:30px'>"
-            f"❌ Erreur lors de la génération : {e}</p>"
+            f"❌ Erreur lors de la génération : {escape(str(e))}</p>"
         )
         questions = []
         app_context.sections = []
@@ -343,7 +344,7 @@ def load_question_view(questions: list, current_index: int):
 
     q = questions[current_index]
     num_str = f"Question {current_index + 1} -"
-    question_text = q.get("question", "").replace("\n", "<br>")
+    question_text = html.escape(q.get("question", "")).replace("\n", "<br>")
 
     header_html = f"""
         <div class="question-header-card">
@@ -426,11 +427,11 @@ async def update_profile_view(ctx: AppContext):
     info_html = f"""
         <div style="display: flex; align-items: center; gap: 15px; padding: 10px;">
             <div style="background-color: #6ba4d9; color: white; width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 20px;">
-                {initials}
+                {html.escape(initials)}
             </div>
             <div>
-                <h3 style="margin: 0;">{user.name}</h3>
-                <p style="margin: 0; color: #555;">{user.email}</p>
+                <h3 style="margin: 0;">{html.escape(user.name)}</h3>
+                <p style="margin: 0; color: #555;">{html.escape(user.email)}</p>
                 <p style="margin: 12px 0 0; color: #555;">{membre_depuis}</p>
             </div>
         </div>
@@ -530,7 +531,7 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
         current_index,
         loading_html,
         usage_html,
-    ) = render_QCM()
+    ) = render_QCM(quiz_questions_state)
 
     register_view, reg_name, reg_fname, reg_email, reg_pwd, btn_register, btn_to_login = render_register_page()
     sign_in_container, si_email, si_pwd, btn_login, btn_goto_register = render_sign_in_page()
@@ -546,6 +547,7 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
         error_input,
         save_question_button,
         modification_status,
+        teacher_preview_html,
     ) = render_choiceTeacher()
     exportQCM_container, btn_exportPDF, btn_confirm_export, btn_profil_exportQCM, export_preview_html = render_exportQCM()
     training_quiz_container, btn_quit, question_header_html, qcm_block, qcm_radio, free_text_block, free_text_input, btn_validate, feedback_html, btn_profil_trainingQuiz = render_training_quiz()
@@ -710,6 +712,14 @@ with gr.Blocks(title="11_Doc2Quiz") as demo:
             + render_qcm_html(questions, current_index=None)
             + "</div>"
         )
+
+
+    quiz_questions_state.change(
+    fn=show_export_preview,
+    inputs=[quiz_questions_state],
+    outputs=[teacher_preview_html],
+)
+
 
     export_io = dict(
         inputs=[btn_exportPDF, quiz_questions_state, app_state],

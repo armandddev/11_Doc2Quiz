@@ -56,7 +56,7 @@ class TestGenerateText:
     def test_retourne_un_result(self, client):
         r = client.generate_text(
             prompt="Réponds uniquement par le chiffre 42.",
-            options={"temperature": 0.0, "num_predict": 20},
+            options={"temperature": 0.0, "num_predict": 1024},
         )
         assert isinstance(r, OllamaGenerateResult)
         assert isinstance(r.response, str)
@@ -66,7 +66,7 @@ class TestGenerateText:
         r = client.generate_text(
             prompt="Qui es-tu ?",
             system="Tu es un assistant pédagogique.",
-            options={"temperature": 0.0, "num_predict": 30},
+            options={"temperature": 0.0, "num_predict": 1024},
         )
         assert isinstance(r.response, str)
         assert len(r.response) > 0
@@ -74,7 +74,7 @@ class TestGenerateText:
     def test_champs_metadonnees(self, client):
         r = client.generate_text(
             prompt="Dis bonjour.",
-            options={"temperature": 0.0, "num_predict": 10},
+            options={"temperature": 0.0, "num_predict": 1024},
         )
         assert r.done is True
         assert r.model is not None
@@ -104,7 +104,7 @@ class TestGenerateStream:
     def test_tokens_forment_une_reponse(self, client):
         chunks = list(client.generate_stream(
             prompt="Dis uniquement le mot BONJOUR en majuscules.",
-            options={"temperature": 0.0, "num_predict": 10},
+            options={"temperature": 0.0, "num_predict": 1024},
         ))
         full = "".join(c.token for c in chunks)
         assert len(full) > 0
@@ -146,7 +146,7 @@ class TestChat:
     def test_reponse_assistant(self, client):
         r = client.chat(
             messages=[OllamaChatMessage(role="user", content="Dis uniquement OK.")],
-            options={"temperature": 0.0, "num_predict": 5},
+            options={"temperature": 0.0, "num_predict": 1024},
         )
         assert isinstance(r, OllamaChatResult)
         assert r.message.role == "assistant"
@@ -160,7 +160,7 @@ class TestChat:
                 OllamaChatMessage(role="assistant", content="Bonjour ! Comment puis-je aider ?"),
                 OllamaChatMessage(role="user",      content="Dis uniquement MERCI."),
             ],
-            options={"temperature": 0.0, "num_predict": 10},
+            options={"temperature": 0.0, "num_predict": 1024},
         )
         assert isinstance(r.message.content, str)
         assert len(r.message.content) > 0

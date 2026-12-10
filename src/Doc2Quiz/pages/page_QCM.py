@@ -3,9 +3,6 @@ import html
 import re
 import gradio as gr
 
-# Mémoire globale des questions pour la session courante
-_CURRENT_QUESTIONS = []
-
 
 def render_qcm_html(data=None, current_index: int = 0, total_questions: int = None) -> str:
     """
@@ -14,12 +11,9 @@ def render_qcm_html(data=None, current_index: int = 0, total_questions: int = No
     - Si current_index >= 0 : rend UNIQUEMENT cette question (mode pas-à-pas).
     - Si current_index est None ou < 0 : rend TOUTES les questions à la suite (vue globale).
     """
-    global _CURRENT_QUESTIONS
 
-    if data is not None and isinstance(data, list) and data:
-        _CURRENT_QUESTIONS = data
-
-    active_data = data if data is not None else _CURRENT_QUESTIONS
+    active_data = data
+    
     if not active_data:
         return "<p style='text-align:center;color:#888;padding:60px'>Aucune question générée.</p>"
 
@@ -40,7 +34,7 @@ def render_qcm_html(data=None, current_index: int = 0, total_questions: int = No
     parts = ['<div style="max-width:820px;margin:0 auto;padding:10px 10px;">']
 
     for idx, q in questions_to_render:
-        question_text = (q.get("question") or "").replace("\n", "<br>")
+        question_text = html.escape(q.get("question") or "").replace("\n", "<br>")
         options = q.get("options", [])
 
         new_badge = (
@@ -105,7 +99,7 @@ def render_qcm_html(data=None, current_index: int = 0, total_questions: int = No
                         border-radius:6px;padding:10px 14px;
                         font-size:.95rem;color:#222;font-weight:{weight};
                         line-height:1.4;">
-              {opt}{badge}
+                {html.escape(opt)}{badge}
             </div>
             """)
 
@@ -148,7 +142,7 @@ def render_usage_html(usage: dict | None = None) -> str:
     ).replace(",", " ")
 
 
-def render_QCM():
+def render_QCM(questions_state):
     current_index = gr.State(value=0)
     questions_store = gr.State(value=[])
 
@@ -246,9 +240,7 @@ def render_QCM():
                 )
 
         # Logique de navigation pas-à-pas (Étape 2)
-        def navigate(idx_change, current_idx):
-            global _CURRENT_QUESTIONS
-            questions = _CURRENT_QUESTIONS
+        def navigate(idx_change, current_idx, questions):
             if not questions:
                 return 0, "<p style='text-align:center;'>Aucune question disponible.</p>", gr.update(), gr.update()
 
@@ -265,21 +257,20 @@ def render_QCM():
             )
 
         btn_prev_qcm.click(
-            fn=lambda idx: navigate(-1, idx),
-            inputs=[current_index],
+            fn=lambda idx, questions: navigate(-1, idx, questions),
+            inputs=[current_index, questions_state],
             outputs=[current_index, qcm_html_out, btn_next_qcm, btn_validate_all]
         )
 
         btn_next_qcm.click(
-            fn=lambda idx: navigate(1, idx),
-            inputs=[current_index],
+            fn=lambda idx, questions: navigate(1, idx, questions),
+            inputs=[current_index, questions_state],
             outputs=[current_index, qcm_html_out, btn_next_qcm, btn_validate_all]
         )
 
         # Étape 3 : Transition vers la vue récapitulative complète
-        def switch_to_full_view():
-            global _CURRENT_QUESTIONS
-            full_html = render_qcm_html(_CURRENT_QUESTIONS, current_index=None)
+        def switch_to_full_view(questions):
+            full_html = render_qcm_html(questions, current_index=None)
             new_title = '''
                 <div style="width:100%;text-align:center;margin:20px auto 10px auto;">
                     <h2 style="font-size:1.8rem;color:#000;margin:0;">
@@ -298,14 +289,13 @@ def render_QCM():
 
         btn_validate_all.click(
             fn=switch_to_full_view,
-            inputs=None,
+            inputs=[questions_state],
             outputs=[qcm_html_out, title_html, nav_bar, correction_bar, expand_section, final_actions_row]
         )
 
         # Réenclenchement de l'Étape 2 si on ajoute des questions depuis l'Étape 3
-        def return_to_step_by_step():
-            global _CURRENT_QUESTIONS
-            total = len(_CURRENT_QUESTIONS)
+        def return_to_step_by_step(questions):
+            total = len(questions)
             orig_title = '''
                 <div style="width:100%;text-align:center;margin:20px auto 10px auto;">
                     <h2 style="font-size:1.8rem;color:#000;margin:0;">
@@ -315,7 +305,7 @@ def render_QCM():
             '''
             # Recommence au début ou sur les nouvelles questions
             first_idx = 0
-            first_html = render_qcm_html(_CURRENT_QUESTIONS, current_index=first_idx, total_questions=total)
+            first_html = render_qcm_html(questions, current_index=first_idx, total_questions=total)
             return (
                 first_idx,
                 first_html,
@@ -330,7 +320,7 @@ def render_QCM():
 
         btn_add_questions.click(
             fn=return_to_step_by_step,
-            inputs=None,
+            inputs=[questions_state],
             outputs=[
                 current_index,
                 qcm_html_out,
