@@ -5,7 +5,7 @@
 !!! success "Un cours, un QCM, une nouvelle façon de réviser"
     Doc2Quiz transforme un support pédagogique en questionnaire, puis vous aide à le relire, le corriger, le partager ou l'utiliser pour vous entraîner.
 
-Que vous prépariez une évaluation ou révisiez une notion, ce guide vous accompagne pas à pas. L'intelligence artificielle prépare une première version : **vous gardez la main sur le contenu et sa validation**.
+Que vous prépariez une évaluation ou révisiez une notion, ce guide vous accompagne pas à pas. L'intelligence artificielle prépare une première version : **vous gardez la main sur le contenu et sa validation**..
 
 ## Votre parcours en quelques étapes
 
