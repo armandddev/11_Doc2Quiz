@@ -1,0 +1,935 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Documentation utilisateur complète">
+      
+      
+      
+        <link rel="canonical" href="https://armandddev.github.io/11_Doc2Quiz/fonctionnalites/02-creation-qcm/">
+      
+      
+        <link rel="prev" href="../01-connexion_compte/">
+      
+      
+        <link rel="next" href="../03-entrainement/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Création de QCM - Documentation Doc2Quiz</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/doc2quiz.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="amber">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#creer-un-qcm-a-partir-de-votre-cours" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Documentation Doc2Quiz" class="md-header__button md-logo" aria-label="Documentation Doc2Quiz" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Documentation Doc2Quiz
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Création de QCM
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="amber"  aria-label="Activer le mode sombre"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Activer le mode sombre" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="amber"  aria-label="Revenir au mode clair"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Revenir au mode clair" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Accueil
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../introduction/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Introduction
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../00-inscription/" class="md-tabs__link">
+          
+  
+  
+  Fonctionnalités
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Documentation Doc2Quiz" class="md-nav__button md-logo" aria-label="Documentation Doc2Quiz" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Documentation Doc2Quiz
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accueil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../introduction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fonctionnalités
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Fonctionnalités
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-inscription/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Inscription
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-connexion_compte/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Connexion au compte
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Création de QCM
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Création de QCM
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-importer-le-support-et-choisir-les-parametres" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Importer le support et choisir les paramètres
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-relire-et-ameliorer-les-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Relire et améliorer les questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-completer-le-questionnaire" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Compléter le questionnaire
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-enregistrer-sentrainer-ou-exporter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Enregistrer, s'entraîner ou exporter
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Enregistrer, s&#39;entraîner ou exporter">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#corriger-un-qcm-en-tant-quenseignant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Corriger un QCM en tant qu'enseignant
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#garder-la-main-sur-le-resultat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Garder la main sur le résultat
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../03-entrainement/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entraînement
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../04-profil/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gestion du profil
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-importer-le-support-et-choisir-les-parametres" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Importer le support et choisir les paramètres
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-relire-et-ameliorer-les-questions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Relire et améliorer les questions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-completer-le-questionnaire" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Compléter le questionnaire
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-enregistrer-sentrainer-ou-exporter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Enregistrer, s'entraîner ou exporter
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Enregistrer, s&#39;entraîner ou exporter">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#corriger-un-qcm-en-tant-quenseignant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Corriger un QCM en tant qu'enseignant
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#garder-la-main-sur-le-resultat" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Garder la main sur le résultat
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="creer-un-qcm-a-partir-de-votre-cours">Créer un QCM à partir de votre cours ✨</h1>
+<p>Doc2Quiz prépare une première série de questions à partir d'un support. Vous pouvez ensuite les relire, demander des ajustements et choisir comment utiliser le questionnaire.</p>
+<h2 id="1-importer-le-support-et-choisir-les-parametres">1. Importer le support et choisir les paramètres</h2>
+<p>Sur la page du générateur :</p>
+<ol>
+<li>Déposez un fichier <strong>PDF</strong> ou <strong>Markdown (<code>.md</code>)</strong> dans la zone d'import.</li>
+<li>Choisissez le <strong>niveau</strong> : BUT, BTS, Licence ou École d'Ingénieur.</li>
+<li>Sélectionnez le type de révision :</li>
+<li><strong>Questions de cours</strong> pour vérifier la compréhension des notions ;</li>
+<li><strong>Exercices</strong> pour appliquer une méthode ou une règle ;</li>
+<li><strong>Les deux</strong> pour varier les questions.</li>
+<li>Cliquez sur <strong>Générer le QCM</strong>.</li>
+</ol>
+<p>Pendant l'analyse, l'indicateur affiche un pourcentage et l'étape en cours :</p>
+<ol>
+<li><strong>Lecture du document</strong> : Doc2Quiz lit le support importé.</li>
+<li><strong>Découpage en sections</strong> : le contenu est organisé en parties pour préparer les questions.</li>
+<li><strong>Génération des questions</strong> : le QCM est créé à partir des sections détectées.</li>
+</ol>
+<p>Le pourcentage évolue au fil de ces étapes. La durée dépend notamment du document et de la disponibilité du service.</p>
+<blockquote>
+<p><strong>Conseil :</strong> Un support lisible et bien structuré aide l'IA à identifier les notions importantes. Pour un exercice, vérifiez tout particulièrement les données, les formules et le résultat attendu.</p>
+<p><strong>Si le résultat est vide ou peu adapté :</strong> choisissez <strong>Questions de cours</strong> si le support présente surtout des notions ou des définitions. Le mode <strong>Exercices</strong> convient mieux si le cours décrit une méthode, une règle ou une situation à appliquer. L'IA ne doit pas inventer les informations absentes du support.</p>
+</blockquote>
+<h2 id="2-relire-et-ameliorer-les-questions">2. Relire et améliorer les questions</h2>
+<p>Les questions apparaissent une par une. Utilisez <strong>Question précédente</strong> et <strong>Question suivante</strong> pour parcourir le questionnaire.</p>
+<p>Pour ajuster la question affichée, décrivez la modification souhaitée dans le champ prévu à cet effet, puis envoyez-la avec le bouton fléché. La question est actualisée : relisez-la avant de continuer. Par exemple :</p>
+<ul>
+<li>« Reformule l'énoncé avec des mots plus simples. »</li>
+<li>« Remplace le distracteur B par une erreur fréquente. »</li>
+<li>« Vérifie le calcul et corrige la réponse attendue. »</li>
+</ul>
+<p>Lorsque vous arrivez à la dernière question, sélectionnez <strong>Valider toutes les questions</strong> pour afficher le récapitulatif.</p>
+<h2 id="3-completer-le-questionnaire">3. Compléter le questionnaire</h2>
+<p>Dans le récapitulatif, vous pouvez demander des questions supplémentaires. Dans <strong>Sections à approfondir</strong>, choisissez une seule section ou plusieurs sections proposées : elles définissent les thèmes sur lesquels porteront les nouvelles questions. Cliquez ensuite sur <strong>Ajouter des questions</strong>. Si vous ne sélectionnez aucune section, Doc2Quiz peut approfondir toutes les sections disponibles.</p>
+<p><img alt="Bloc « Approfondir le QCM » avec plusieurs sections sélectionnées" src="../../assets/appronfondir_qcm.png" /></p>
+<p>Relisez ensuite les nouvelles questions comme les précédentes.</p>
+<h2 id="4-enregistrer-sentrainer-ou-exporter">4. Enregistrer, s'entraîner ou exporter</h2>
+<p>Avec un compte connecté, le QCM est conservé dans <strong>Mon profil</strong>. Les actions proposées après la génération dépendent du rôle associé à votre compte. Les enseignants disposent notamment d'outils de correction ; les étudiants peuvent consulter, exporter et utiliser le QCM pour s'entraîner.</p>
+<p>Les formats d'export disponibles sont :</p>
+<table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Utilisation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>PDF</strong></td>
+<td>Lecture, impression ou partage d'un document.</td>
+</tr>
+<tr>
+<td><strong>GIFT</strong></td>
+<td>Import d'un questionnaire dans Moodle ou un outil compatible.</td>
+</tr>
+<tr>
+<td><strong>XML</strong></td>
+<td>Échange au format XML Moodle.</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Avant de partager un PDF :</strong> l'export comporte les bonnes réponses et les retours associés. Vérifiez qu'il s'agit bien de la version que vous souhaitez transmettre.</p>
+</blockquote>
+<h3 id="corriger-un-qcm-en-tant-quenseignant">Corriger un QCM en tant qu'enseignant</h3>
+<p>Après avoir choisi <strong>Exporter / Enregistrer le QCM</strong>, l'espace enseignant permet de revoir et de corriger les questions :</p>
+<ol>
+<li>Sélectionnez une question dans <strong>Question à corriger</strong> pour afficher son énoncé, ses options et la réponse proposée.</li>
+<li>Dans <strong>Corrections à appliquer</strong>, indiquez les changements souhaités, une consigne par question. Par exemple : <code>Question 1 : la bonne réponse devrait être B.</code> Vous pouvez laisser une ligne vide pour une question que vous ne souhaitez pas modifier.</li>
+<li>Cliquez sur <strong>Corriger avec l'IA</strong>, puis vérifiez les modifications affichées avant d'exporter le QCM.</li>
+</ol>
+<p>La correction est proposée par l'IA à partir de vos consignes ; vérifiez en particulier la bonne réponse et les options avant de partager le questionnaire.</p>
+<h2 id="garder-la-main-sur-le-resultat">Garder la main sur le résultat</h2>
+<p>La génération automatique est une aide à la préparation, pas une validation pédagogique. Relisez le contenu, vérifiez les réponses et retirez toute question ambiguë ou non couverte par le cours.</p>
+<p><strong>Pour la suite :</strong> <a href="../03-entrainement/">vous entraîner sur un QCM</a> · <a href="../04-profil/">retrouver vos QCM dans votre profil</a>.</p>
+<hr />
+<p><a href="../../introduction/">← Retour au guide d'accueil</a></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
