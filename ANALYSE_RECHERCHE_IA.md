@@ -1,3 +1,9 @@
+![Logo Doc2Quiz](docs/user-guide/assets/logo.png)
+
+Membres du groupe :
+JUSTIN Thomas, CUVELIER Armand, BONNIER Gabin, THENAWHA Valentine
+
+
 # Phase d'Analyse et de Recherche 
 
 ## Objectif de la phase
@@ -6,12 +12,20 @@ Cette phase avait pour objectif d'étudier l'utilisation d'une intelligence arti
 
 Les points étudiés étaient :
 
-- l'extraction du texte des documents ;
-- la segmentation des cours en sections ;
-- la génération des questions ;
-- la correction des questions par l'enseignant ;
-- les performances des modèles ;
-- les limites et les formats de sortie de l'IA.
+- l'utilisation d'Ollama en local ou sur un serveur distant ;
+- la comparaison des modèles, notamment leur qualité, leur rapidité, leur consommation de mémoire et leur stabilité ;
+- l'extraction du texte et des titres des documents PDF et Markdown ;
+- la segmentation des cours en blocs et en sections par LLM, ainsi que la comparaison avec une segmentation algorithmique ;
+- l'influence du nombre de sections et de la taille des documents sur le temps de traitement et la qualité du QCM ;
+- les appels synchrones, asynchrones et leur parallélisation ;
+- la génération des questions, leur pertinence par rapport au cours et les risques de contenu hors sujet ou trop général ;
+- les modifications des prompts pour mieux ancrer les questions dans le document et éviter les informations inventées ;
+- les sorties JSON du LLM, les erreurs de format et la correction ou la modification des QCM par l'enseignant ;
+- la classification des sections, les résumés et l'analyse des appels LLM réellement utilisés ;
+- la génération de QCM à partir de cours de mathématiques et les difficultés liées aux formules LaTeX ;
+- l'analyse des schémas et des images avec un modèle de vision (VLM) ;
+- la génération de questions en français à partir de documents en anglais et la possibilité de choisir la langue de sortie ;
+- la réflexion sur le stockage des données et la base de données utilisée.
 
 Le fonctionnement étudié est :
 
@@ -28,7 +42,7 @@ Génération des questions avec Ollama
         ↓
 Affichage du QCM
         ↓
-Correction éventuelle par l'enseignant
+Correction éventuelle
 ```
 
 ## Utilisation d'Ollama
@@ -46,10 +60,10 @@ Le modèle `llama3.2:3b` est plus léger et plus facile à exécuter, mais les r
 
 Les tests ont montré un compromis entre :
 
-- la qualité des réponses 
-- la rapidité 
-- la mémoire nécessaire
-- la stabilité du serveur 
+- la qualité des réponses ;
+- la rapidité ;
+- la mémoire nécessaire ;
+- la stabilité du serveur.
 
 Le changement de modèle a aussi révélé un problème de compatibilité. Avec `gemma4:26b`, la segmentation pouvait renvoyer des sections exploitables. Après le passage à `llama3.2:3b`, le modèle pouvait ne pas respecter le format JSON attendu par la segmentation. Dans ce cas, aucune section n'était créée. Comme la génération des questions dépend des sections, l'application obtenait alors :
 
@@ -60,9 +74,6 @@ Le changement de modèle a aussi révélé un problème de compatibilité. Avec 
 ```
 
 Ce comportement ne signifie pas nécessairement que le document est vide. Il peut simplement venir d'une réponse du modèle qui n'est pas compatible avec le format attendu, d'un JSON invalide ou d'un échec de l'appel à Ollama.
-
-Une solution envisagée est de rendre la segmentation indépendante de la version du modèle utilisé. 
-L'objectif serait que l'application fonctionne avec différents modèles disponibles sur le serveur, sans dépendre d'un format de réponse propre à `gemma4:26b` ou à `llama3.2:3b`.
 
 ## Segmentation des documents
 
@@ -80,7 +91,7 @@ Création des sections
 Génération des questions
 ```
 
-Ici on utilise des blocs de 3000 caractères avec un chevauchement de 100 caractères :
+Ici, on utilise des blocs de 3000 caractères avec un chevauchement de 100 caractères :
 
 ## Méthode de segmentation réellement utilisée
 
@@ -102,7 +113,7 @@ Création des sections à partir du JSON retourné
 
 ## Comparaison avec une segmentation algorithmique
 
-Une segmentation algorithmique par titres ou paragraphes a été étudiée comme piste de comparaison, mais elle n'est pas utilisée actuellement dans le parcours d'extraction. Cette solution détecte moins de section ou 0 sections parfois que le LLM voir pour certaine fichiers. La segmentation par algorithme permet également que les sections choisis soient pertinentes pour être utilisés pour générer des questions de qcm.
+Une segmentation algorithmique par titres ou paragraphes a été étudiée comme piste de comparaison, mais elle n'est pas utilisée actuellement dans le parcours d'extraction. Cette solution détecte parfois moins de sections, voire 0 section, que le LLM, pour certains fichiers. La segmentation par algorithme permet également que les sections choisies soient pertinentes pour être utilisées pour générer des questions de QCM.
 
 
 ### Segmentation par LLM utilisée
@@ -129,7 +140,7 @@ Le traitement peut nécessiter :
 
 Les tests disponibles vérifient surtout que la segmentation par LLM renvoie des sections valides.
 
-Ainsi si il y a davantage de sections sa entraine plus d'appels et un temps de traitement plus long.
+Ainsi, s'il y a davantage de sections, ça entraîne plus d'appels et un temps de traitement plus long.
 
 ## Analyse réflexive : évolution de la BDD
 
@@ -137,14 +148,14 @@ L'application utilise actuellement PostgreSQL. Les données sont organisées dan
 
 Cependant, le projet manipule aussi des structures plus imbriquées :
 
-- les sections d'un document 
-- les questions et leurs options 
-- les retours de l'enseignant 
-- les corrections 
-- les résumés produits par le LLM 
+- les sections d'un document ;
+- les questions et leurs options ;
+- les retours de l'enseignant ;
+- les corrections ;
+- les résumés produits par le LLM ;
 - les contextes pédagogiques associés à une génération.
 
-MongoDB est une solution envisagée, car son modèle documentaire permettrait de regrouper des données liées dans des documents et de stocker plus naturellement des tableaux ou des objets imbriqués.
+MongoDB est donc la solution actuelle, car son modèle documentaire permet de regrouper des données liées dans des documents et de stocker plus naturellement des tableaux ou des objets imbriqués.
 
 ## Taille des documents et temps de traitement
 
@@ -156,11 +167,11 @@ Après la segmentation, chaque section peut également entraîner :
 - un appel pour générer la question ;
 - d'éventuels appels supplémentaires en cas de contrôle anti-verbatim.
 
-Il existe actuellement une limite sur le nombre de questions générées (`qcm_max_questions`). Cette limite est appliquée dans `generation_qcm()` après l'extraction et la segmentation 
+Il existe actuellement une limite sur le nombre de questions générées (`qcm_max_questions`). Cette limite est appliquée dans `generation_qcm()` après l'extraction et la segmentation.
 
 Elle limite donc le nombre de questions finales, mais elle n'empêche pas la segmentation d'avoir déjà traité l'ensemble du document. Elle ne constitue pas une limite de taille du document et ne suffit pas à empêcher un appel de segmentation très long.
 
-Au final, la taille du document impacte le temps de traitement mais pas la qualité du QCM car chaque bloc de 3000 caractères est analysé et segmenté séparément. 
+Au final, la taille du document impacte le temps de traitement, mais pas la qualité du QCM, car chaque bloc de 3000 caractères est analysé et segmenté séparément.
 
 ## Tests avec les mathématiques
 
@@ -190,13 +201,15 @@ Les difficultés observées concernent notamment :
 - l'enregistrement des formules ;
 - la différence entre une formule LaTeX et du texte simple.
 
-On utile donc mathjax qui transforme le LaTex en texte simple, ce qui permet de traduire les expressions mathématiques en LaTeX renvoyés par le llm.
+On utilise donc MathJax, qui transforme le LaTeX en texte simple, ce qui permet de traduire les expressions mathématiques en LaTeX renvoyées par le LLM.
 
 ## Difficultés liées aux schémas mathématiques
 
 Les schémas présents dans un cours de maths sont aussi une limite. Si l'information importante se trouve dans un graphique, une figure ou un schéma, le modèle qui reçoit principalement le texte extrait du document peut avoir du mal à l'interpréter correctement. Il peut alors manquer une information, produire une explication incomplète ou générer une question qui ne tient pas compte du schéma.
 
 L'analyse de documents contenant des schémas peut aussi ralentir le traitement. Le temps de traitement dépend alors du type de document, du modèle utilisé et de la complexité des schémas.
+
+Pour éviter cela, nous avons utilisé le VLM. Ainsi, le VLM reçoit l'image et, à partir de cette image, il génère un résumé concernant l'image. Le résumé est ensuite envoyé au LLM afin qu'il soit pris en compte lors de la génération des questions.
 
 ## Génération des questions
 
@@ -232,51 +245,29 @@ Les tests ont montré que l'IA peut :
 - ajouter du texte autour du JSON ;
 - retourner un JSON vide ou incomplet.
 
-## Format des réponses de l'IA
+Nous avons donc mis en place un contrôle des réponses avant qu'elles soient utilisées par l'application.
 
-Même lorsque le modèle doit répondre uniquement en JSON, il peut renvoyer :
-
-```text
-Voici la correction :
-{"question": "...", "options": [...]}
-```
-
-ou 
-
-```text
-{"question": "...", "options": [...]}
-Explication supplémentaire...
-```
-
-Cela a provoqué des erreurs comme :
-
-```text
-Expecting value: line 1 column 1
-Extra data
-```
-
-Nous avons donc mit en place un contrôle des réponses doivent avant d'être utilisées par l'application.
 
 ## Proposition d'évolution des appels IA
 
-Avant, les appels à Ollama étaient faits un par un : une section etait traitée, puis la suivante. Le temps total était donc la somme de tous les appels :
-
+Avant, les appels à Ollama étaient faits un par un : une section était traitée, puis la suivante. Le temps total était donc la somme de tous les appels.
+Synchrone :
 ```text
 appel 1 + appel 2 + appel 3 + appel 4 = temps total
 ```
 
-Ensuite nous sommes passés à plusieurs appels en même temps (parallélisation). Les sections étant indépendantes, le temps total est alors proche de celui de l'appel le plus long :
-
+Ensuite, nous sommes passés à plusieurs appels en même temps (parallélisation). Les sections étant indépendantes, le temps total est alors proche de celui de l'appel le plus long.
+Asynchrone :
 ```text
 max(appel 1, appel 2, appel 3, appel 4) = temps total
 ```
 
 La parallélisation ne s'applique qu'entre des sections différentes : au sein d'une même section, les questions restent générées l'une après l'autre, car chaque nouvelle question doit connaître les précédentes pour éviter les doublons.
 
-Mis en place du modèle asynchrone testé en mode local uniquement -> Environ 30 secondes de génération par question 
-Environ 6 appels se lancent en même temps ce qui permet un gain de temps assez important.
-Si il y a plus de 6 sections dans le document, alors 6 appels sont lancés ensuite les autres appels sont mis en attente et sont ensuite exécutés. 
-Ainsi le gain de temps est maintenant considérable avec cette évolution 
+Mise en place du modèle asynchrone -> Environ 30 secondes de génération par question.
+Environ 6 appels se lancent en même temps, ce qui permet un gain de temps assez important.
+Si, dans le document, il y a plus de 6 sections, alors 6 appels sont lancés ; ensuite, les autres appels sont mis en attente et sont ensuite exécutés.
+Ainsi, le gain de temps est maintenant considérable avec cette évolution.
 
 ## Texte anglais
 
@@ -286,92 +277,12 @@ Ce comportement peut être voulu (un enseignant francophone qui souhaite un QCM 
 
 Une piste d'évolution est de rendre la langue de sortie configurable : une option dans l'interface (« Langue du QCM : français / anglais / même langue que le document ») qui ajoute au prompt une consigne explicite, par exemple « Rédige la question, les options et les feedbacks en anglais ».
 
-## Etudes des sorties llm
+## Questions trop générales et amélioration des prompts
 
-### 1. Cartographie
+Lors des premiers essais, les questions générées étaient parfois trop générales. L'IA faisait davantage appel à ses connaissances générales qu'aux informations présentes dans le document. Elle pouvait alors élargir le sujet, poser des questions qui ne portaient pas précisément sur le contenu du cours ou ajouter des informations qui n'étaient pas dans le support. Ce résultat ne correspondait pas au besoin : les questions devaient permettre de vérifier la compréhension du document fourni.
 
-| Sortie | Produite par | Appels LLM réels aujourd’hui | Consommée par | Constat |
-|---|---|---|---|---|
-| **Titre de section** | `segmentation.py` (`_segment_with_llm`, `_parse_titles`) | 1 par chunk de 3000 car. (1 à 3 essais) | `core.py` (clé de section, l.278 et l.313), `ui_gradio.py` l.86-89 (liste des sections) | Utilisé et indispensable à l’UI. Les titres du document sont déjà extraits sans LLM (`extractTitles`, `extractTitlesFromTree`). |
-| **Content-type** | `detection.py` via `_detect_sections` | **0** (bug `TypeError`) | `calculation.py` l.198, hors flux principal (CLI et tests) | Jamais renseigné. Heuristique `contains_calculation` déjà disponible. |
-| **Matière** | `detection.py` (même appel) | **0** (même bug) | `calculation.py` l.76 (prompt) avec repli `"scientifique"` l.207. `display_final_result` sans appelant. | Jamais renseignée, aucun effet sur les questions du QCM. |
-| **Résumé** | `summary.py` (`summarize_text`) | **0** (aucun appelant) | Personne (un test le patche encore) | Code mort, retiré de `segmentation.py` à une date à vérifier dans l’historique git. |
+Pour améliorer ce point, les prompts écrits ont été modifiés afin de mieux encadrer la génération. Ils précisent maintenant que le document est l'unique source des faits, formules, définitions et hypothèses, et que le modèle ne doit pas ajouter de connaissances générales. Ils demandent aussi de ne pas créer de question à partir d'un passage incomplet ou mal reconnu, et de tester la compréhension plutôt que la mémorisation mot pour mot.
 
+Pour les exercices, le prompt précise également que les données et les règles doivent provenir du cours, qu'il ne faut pas inventer de valeurs absentes du support et que le résultat doit être vérifié à partir de la formule ou de la méthode donnée. Des consignes supplémentaires orientent les questions vers différentes notions du texte et évitent de reprendre une question déjà présente dans le QCM.
 
-### 2. Évaluation de chaque sortie
-
-Grille : (Q1) utilisée en aval ? (Q2) améliore la qualité de la génération ?
-(Q3) remplaçable par du calcul algorithmique ?
-
-| Sortie | Q1 Utilisée en aval ? | Q2 Améliore la génération ? | Q3 Remplaçable ? | Statut |
-|---|---|---|---|---|
-| Titre de section | Oui : clé de section (core.py l.278, l.313) et liste déroulante de l'UI (ui_gradio.py l.86-89) | Non : le titre n'est pas injecté dans le prompt de génération (generate_qcm_question ne reçoit que le texte de la section) | Oui, en grande partie : les titres sont déjà extraits sans LLM (extractTitles par taille de police, extractTitlesFromTree pour le Markdown) | **Remplaçable** |
-| Content-type | Quasi non : lu uniquement par calculation.py, appelé hors flux principal (CLI et tests) | Non : absent du prompt de génération | Oui : contains_calculation(text) existe déjà et fonctionne sans LLM | **Remplaçable** (et aujourd'hui jamais produit, voir bug) |
-| Matière (discipline) | Quasi non : prompt de calculation.py (hors flux principal) ; display_final_result sans appelant | Non : absente du prompt de génération | Partiellement : un seul appel par document, ou saisie utilisateur | **Évitable** (au minimum, un appel par document au lieu d'un par section) |
-| Résumé de section | Non : summarize_text n'a aucun appelant | Non : le Cas A (génération sans résumé) correspond déjà à l'état actuel | Sans objet | **Évitable** (code mort) |
-
-#### Constat transversal
-La détection content-type/matière ne s'exécute jamais : Section(**section) lève
-un TypeError (champs obligatoires id, level, summary, notion_ids, pages absents
-des dicts produits par segment_text), avalé par le except de _detect_sections.
-Les sorties content-type et matière n'existent donc pas dans les données
-actuelles, ce qui confirme qu'elles ne sont pas nécessaires à la génération.
-
-
-### 3. Mesures de référence (baseline)
-Mesures obtenues avec `test/test_sorties_llm.py` (faux client LLM, nombre d'appels exact).
-
-| Sortie | Appels LLM mesurés | Remarque |
-|---|---|---|
-| Titres (segmentation) | 3 appels pour 3 chunks | 1 appel par chunk de 3000 caractères (texte de test d'environ 6800 caractères) |
-| Content-type / matière | 0 appel pour 4 sections | Détection cassée (TypeError avalé) |
-| Résumé | 0 appelant | Code mort |
-| Génération | 1 appel pour 1 question (hors retries) | Aucun résumé dans le prompt |
-
-### 4. Remplacement de la détection par une heuristique
-
-| Variante | Appels LLM de détection pour 4 sections |
-|---|---|
-| Actuelle (bug : TypeError avalé) | 0, mais content_type jamais renseigné |
-| Bug corrigé, détection par LLM | 4 (1 par section) |
-| Bug corrigé, heuristique contains_calculation | 0 |
-
-Gain : −1 appel LLM par section par rapport à la détection LLM (CA 3).
-Mesures obtenues avec `test/test_sorties_llm.py` (7 tests, faux client LLM).
-
-#### Cas B : concordance heuristique vs vérité terrain
-Échantillon de 6 textes annotés à la main : 6/6 (100 %).
-Cas piège (date + trait d'union, « Le web a été inventé en 1989 par
-Tim Berners-Lee ») : prédit « théorique », attendu « théorique », donc pas de faux positif sur ce cas.
-
-Limites :
-- L'échantillon est très petit (6 textes, dont 1 cas piège) : 100 % ne prouve pas que l'heuristique est fiable sur de vrais cours.
-- L'heuristique repose sur « un nombre + un opérateur » et peut produire des faux positifs sur d'autres textes (par exemple une énumération « 1 - 2 - 3 » ou une plage de pages).
-- La vérité terrain est manuelle : la concordance avec le LLM n'est pas mesurée.
-
-#### Cas A : génération sans résumé injecté
-Le prompt de génération n'injecte ni résumé, ni content_type, ni matière : la génération actuelle est déjà « sans résumé ». Aucune baisse de qualité n'est attendue de la suppression du résumé (code mort). Vérifié par `test_generation_sans_resume_dans_le_prompt`.
-
-## Comparaison génération avec / sans lecture du document
-
-## 1. Protocole
-Modèle, température, 5 documents (matière, cas), nombre de questions,
-répétitions, double aveugle (qui a noté, qui connaît le cours), grille.
-
-## 2. Résultats qualité
-(tableau des scores par cas et par mode)
-
-## 3. Gain de temps
-(tableau latence + taille du contexte)
-
-## 4. Analyse des cas limites
-- Section courte : …
-- Section chiffrée : questions génériques ? valeurs inventées ? …
-- Section avec formules : le LLM retrouve-t-il les formules ? …
-
-## 5. Limites
-Petit échantillon, un seul correcteur, variabilité du LLM, self-repair
-(une retentative double la latence).
-
-## 6. Recommandation
-Mode « rapide » : oui / non / seulement pour [cas]. Justification chiffrée.
+Ces changements visent à rendre les questions plus précises et mieux liées au document. Ils réduisent le risque de questions trop générales.
