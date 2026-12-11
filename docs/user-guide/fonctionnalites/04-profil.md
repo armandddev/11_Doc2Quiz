@@ -1,43 +1,46 @@
-# Fonctionnalité Utilisateur : Consultation du profil
+# Votre espace personnel
 
-## Présentation
+Depuis **Mon profil**, vous pouvez gérer vos informations, retrouver vos QCM et revoir vos entraînements.
 
-La page « Mon profil » permet à l'utilisateur de consulter les informations associées à son compte et son activité dans Doc2Quiz.
+![Page Mon profil](../assets/profil.png)
 
-## Accéder au profil
+## Vos informations de compte
 
-1. Depuis la page d'accueil, cliquer sur le bouton « Mon profil ».
-2. La page du profil s'affiche.
-3. Pour revenir à la page principale, cliquer sur « Revenir au générateur ».
+La carte de profil affiche votre nom, votre adresse e-mail et le rôle associé à votre compte. Cliquez sur **Modifier** pour mettre à jour votre prénom, votre nom ou votre adresse e-mail. Vous pouvez aussi définir un nouveau mot de passe ; laissez ce champ vide pour conserver le mot de passe actuel.
 
-## Informations personnelles
+## Vos QCM enregistrés
 
-La partie supérieure du profil affiche :
+La section **Mes QCM enregistrés** permet de parcourir les questionnaires associés à votre compte. Sélectionnez une ligne pour activer les actions disponibles :
 
-- les initiales de l'utilisateur ;
-- son nom ;
-- sa formation ou son rôle ;
-- sa date d'inscription ;
-- le nombre de sessions réalisées.
+- **Rouvrir / Télécharger** pour consulter le QCM ou préparer son export ;
+- **S'entraîner** pour lancer une session de révision.
 
-> Il est possible de modifier des informations de son profil en cliquant sur le bouton "**Modifier**".
+Lorsque l'historique contient plusieurs entrées, vous pouvez naviguer entre les pages et filtrer les QCM par support ou par période.
 
-## Compétences par domaine
+### Importer un QCM existant
 
-La section « Compétences par domaine » présente les résultats de l'utilisateur pour les différents domaines étudiés.
+Vous pouvez ajouter un questionnaire à votre profil avec **Importer un QCM**. Les formats acceptés sont **GIFT** (`.gift` ou `.txt`) et **XML Moodle** (`.xml`), jusqu'à **2 Mo**. La fonction d'import n'accepte pas les supports de cours PDF ou Markdown.
 
-Pour chaque domaine, le profil affiche :
+## Vos entraînements
 
-- le nom du domaine ;
-- un score en pourcentage ;
-- une barre de progression correspondant à ce score.
+La section **Mes entraînements** affiche les tentatives enregistrées : date, support et résultat. Sélectionnez une ligne pour pouvoir relancer l'entraînement correspondant.
 
-> Ces indicateurs permettent de repérer rapidement les domaines dans lesquels l'utilisateur a obtenu les meilleurs résultats et ceux qui nécessitent davantage de révision.
+Les résultats sont conservés dans le profil associé au compte connecté. Une génération ou un entraînement effectué sans compte ne s'ajoute pas à cet historique.
 
-## Zone de gestion du profil
+## Votre contexte de génération
 
-Une zone destiné à la gestion des données propose les actions suivantes :
+Lorsque vous êtes connecté, certaines corrections que vous donnez au cours de la préparation d'un QCM sont conservées dans votre profil. Doc2Quiz en tire automatiquement un résumé des retours et des attentes qui reviennent. Ce résumé est ajouté aux prochaines générations et aux demandes de questions supplémentaires pour mieux les orienter.
 
-- supprimer l'historique des sessions ;
-- supprimer définitivement le profil et les données associés au compte.
+Dans **Mon contexte**, vous pouvez consulter ce résumé, sa date de mise à jour et le nombre de retours pris en compte. Le contexte sert de consigne complémentaire : il ne modifie ni n'entraîne le modèle d'IA, et ne garantit pas que chaque nouvelle question suivra parfaitement vos préférences.
 
+Le bouton **Réinitialiser mon contexte** demande une confirmation, puis supprime définitivement les retours enregistrés pour le contexte et leur résumé. Les générations suivantes repartent sans ces préférences ; vos QCM enregistrés, votre profil et votre historique d'entraînement ne sont pas supprimés.
+
+## Supprimer votre compte
+
+L'action **Supprimer le profil** se trouve dans la zone de suppression. Elle supprime définitivement le compte et les données associées après confirmation.
+
+> **Attention :** La suppression du compte et la réinitialisation du contexte sont deux actions distinctes. Vérifiez bien laquelle vous souhaitez effectuer.
+
+---
+
+[← Retour au guide d'accueil](../introduction.md)

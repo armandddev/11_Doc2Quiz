@@ -66,7 +66,7 @@ def test_modifier_question_accepte_une_lettre_comme_reponse():
 
 def test_corriger_question_ignore_le_texte_apres_le_json():
     class FauxClient:
-        def generate_text(self, prompt):
+        def generate_text(self, prompt, **kwargs):
             return SimpleNamespace(
                 response=(
                     '{"question":"Corrigée","options":["A","B"],'
@@ -78,6 +78,45 @@ def test_corriger_question_ignore_le_texte_apres_le_json():
 
     assert correction["question"] == "Corrigée"
     assert correction["bonne_reponse"] == "B"
+
+
+@pytest.mark.integration
+def test_corriger_question_change_toutes_les_reponses_avec_ollama():
+    client = OllamaWrapper()
+    if not client.is_server_running():
+        pytest.skip("Serveur Ollama inaccessible")
+
+    correction = corriger_question(
+        {
+            "question": "Quelle valeur retourne cette fonction ?",
+            "options": [
+                "A. La valeur initiale",
+                "B. La valeur finale",
+                "C. La somme des valeurs",
+                "D. Aucune valeur",
+            ],
+            "bonne_reponse": "A. La valeur initiale",
+        },
+        "Change toutes les valeurs des réponses et remplace-les par quatre "
+        "valeurs inédites liées aux couleurs.",
+        client,
+    )
+
+    old_answers = {
+        option.split(". ", 1)[-1].casefold()
+        for option in (
+            "A. La valeur initiale",
+            "B. La valeur finale",
+            "C. La somme des valeurs",
+            "D. Aucune valeur",
+        )
+    }
+    new_answers = {
+        option.split(". ", 1)[-1].casefold()
+        for option in correction["options"]
+    }
+    assert len(correction["options"]) == 4
+    assert not old_answers.intersection(new_answers)
 
 
 def test_apercu_utilise_la_reponse_corrigee():
@@ -95,9 +134,27 @@ def test_apercu_utilise_la_reponse_corrigee():
     assert html.index("background:#e8f4fd") > html.index("A. Ancienne")
 
 
+def test_apercu_options_sans_lettres_ne_marque_que_la_bonne_position():
+    html = render_qcm_html(
+        [{
+            "question": "Question",
+            "options": [
+                "Chiffrement par addition",
+                "Chiffrement par multiplication",
+                "Exponentiation modulo n",
+                "Chiffrement par soustraction",
+            ],
+            "correct": "C",
+        }]
+    )
+
+    assert html.count("✓ Correcte") == 1
+    assert html.index("✓ Correcte") > html.index("Exponentiation modulo n")
+
+
 def test_corriger_question_utilise_l_erreur_signalee():
     class FauxClient:
-        def generate_text(self, prompt):
+        def generate_text(self, prompt, **kwargs):
             assert "la réponse correcte est B" in prompt
             return SimpleNamespace(
                 response='{"question": "Question corrigée", "options": ["A", "B"], "bonne_reponse": "B"}'
@@ -118,7 +175,7 @@ def test_enregistrer_modifications_associe_les_lignes_aux_questions():
         def __init__(self):
             self.prompts = []
 
-        def generate_text(self, prompt):
+        def generate_text(self, prompt, **kwargs):
             self.prompts.append(prompt)
             question_number = len(self.prompts)
             return SimpleNamespace(
@@ -156,7 +213,7 @@ def test_enregistrer_modifications_associe_les_lignes_aux_questions():
 
 def test_enregistrer_modifications_utilise_le_numero_de_question():
     class FauxClient:
-        def generate_text(self, prompt):
+        def generate_text(self, prompt, **kwargs):
             question_number = "8" if "question 8" in prompt.lower() else "9"
             return SimpleNamespace(
                 response=(
@@ -183,7 +240,7 @@ def test_enregistrer_modifications_utilise_le_numero_de_question():
 
 def test_enregistrer_modifications_traite_deux_questions_sur_une_ligne():
     class FauxClient:
-        def generate_text(self, prompt):
+        def generate_text(self, prompt, **kwargs):
             number = "8" if "question 8" in prompt.lower() else "9"
             return SimpleNamespace(
                 response=(
@@ -208,7 +265,7 @@ def test_enregistrer_modifications_traite_deux_questions_sur_une_ligne():
 
 def test_enregistrer_modifications_respecte_la_reponse_explicite():
     class FauxClient:
-        def generate_text(self, prompt):
+        def generate_text(self, prompt, **kwargs):
             return SimpleNamespace(
                 response=(
                     '{"question": "Question corrigée", '

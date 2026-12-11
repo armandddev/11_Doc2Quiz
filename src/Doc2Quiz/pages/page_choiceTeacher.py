@@ -1,8 +1,6 @@
-import base64
-from pathlib import Path
 import gradio as gr
 
-from shared.qcm import enregistrer_modifications
+from shared.qcm import enregistrer_modification
 
 
 def render_choiceTeacher():
@@ -29,19 +27,7 @@ def render_choiceTeacher():
         ''')
 
         ## Visualisation du QCM via l'application web
-        pdf_path = Path("storage/CV-BONNIER_Gabin.pdf").resolve()
-
-        if pdf_path.exists():
-            encoded_pdf = base64.b64encode(pdf_path.read_bytes()).decode("utf-8")
-            html_viewer = f'''
-                <div style="width: 80%; margin: 20px auto; border: 2px solid #000000; border-radius: 8px; overflow: hidden; background: #FFFFFF;">
-                    <iframe src="data:application/pdf;base64,{encoded_pdf}" width="100%" height="500px" style="border: none;"></iframe>
-                </div>
-            '''
-        else:
-            html_viewer = f"<p style='color: red; text-align: center;'>Introuvable : {pdf_path}</p>"
-
-        gr.HTML(html_viewer)
+        preview_html = gr.HTML()
 
         gr.Markdown("### Modifier le QCM")
         question_selector = gr.Dropdown(
@@ -93,6 +79,7 @@ def render_choiceTeacher():
         options_input,
         answer_input,
         error_input,
-        save_question_button,
+        save_question_button, 
         modification_status,
+        preview_html,
     )

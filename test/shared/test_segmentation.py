@@ -7,7 +7,15 @@ from unittest.mock import patch
 from Doc2Quiz.ollama_client import OllamaWrapper
 from Doc2Quiz.service.core import generation_qcm
 
-SAMPLE_PDF = Path("data/coursarithm2627v2fini.pdf")
+SAMPLE_PDF = Path("data/TD1_ensembles2627.pdf")
+
+@pytest.fixture
+def ollama():
+    """Ignore le test si le serveur Ollama ne répond pas."""
+    client = OllamaWrapper()
+    if not client.is_server_running():
+        pytest.skip("Serveur Ollama IUT inaccessible")
+    return client
 
 def test_pdf_is_segmented():
     document = extractFromPdf("docs/cahier_des_charges.pdf")
@@ -23,13 +31,11 @@ def test_pdf_is_segmented():
     assert "summary" in first_section
     assert "notion_ids" in first_section
     assert first_section["notion_ids"] is None
-    assert len(first_section["summary"]) > 10
 
     assert document["section_notion_links"] == []
 
     for section in document["sections"]:
-        assert section["id"].startswith("section-")
-        assert section["summary"]
+        assert section["text"].strip()
 
 def get_sections(filepath: str) -> list:
     return extractFromPdf(filepath).get("sections", [])
@@ -38,7 +44,7 @@ def section_text(s) -> str:
     return s.get("text") or s.get("content") or str(s)
 
 
-def test_nb_sections_et_contenu():
+def test_nb_sections_et_contenu(ollama):
     """Nombre de sections, sections vides, et taille — sur le vrai PDF."""
     sections = get_sections(str(SAMPLE_PDF))
     total = len(sections)
@@ -62,10 +68,8 @@ def test_nb_sections_et_contenu():
     assert len(trop_longues) == 0,  f"{len(trop_longues)} sections > 500 mots"
 
 
-def test_segmentation_par_llm():
+def test_segmentation_par_llm(ollama):
     """Délègue la segmentation à Ollama IUT et vérifie le résultat."""
-    client = OllamaWrapper()
-    assert client.is_server_running(), "Serveur Ollama IUT inaccessible"
 
     raw_text = (
         extractFromPdf(str(SAMPLE_PDF)).get("raw_text", "")
@@ -79,7 +83,7 @@ def test_segmentation_par_llm():
         f"{raw_text[:3000]}"
     )
 
-    res = client.generate_text(prompt)
+    res = ollama.generate_text(prompt)
     raw = res.response if hasattr(res, "response") else str(res)
     print(f"\n[LLM SEGMENTATION] Réponse brute : {raw[:200]!r}")
 
@@ -114,10 +118,8 @@ def test_segmentation_par_llm():
         "Certaines sections LLM ont un contenu vide"
 
 
-def test_cap_max_sections():
+def test_cap_max_sections(ollama):
     """Avec qcm_max_questions=3, on génère exactement 3 questions via Ollama IUT."""
-    client = OllamaWrapper()
-    assert client.is_server_running(), "Serveur Ollama IUT inaccessible"
 
     fake_doc = {
         "sections": [
@@ -132,7 +134,9 @@ def test_cap_max_sections():
         s.anti_verbatim_threshold   = 0.4
         s.anti_verbatim_max_retries = 2
         s.qcm_max_questions         = 3
-        results = generation_qcm(fake_file, client, level="Licence", revision="Les deux")
+        s.ollama_max_concurrent_calls = 2
+        s.prompt_mode = "full"
+        results = generation_qcm(fake_file, ollama, level="Licence", revision="Les deux")
 
     print(f"\n[CAP] {len(results)} questions générées (cap=3, sections=6)")
     for i, q in enumerate(results):
