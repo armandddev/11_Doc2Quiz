@@ -1,4 +1,5 @@
 import threading
+import time
 from contextvars import ContextVar
 
 PHASES = {
@@ -13,6 +14,7 @@ class GenerationTracker:
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
+        self._started_at = time.monotonic()
         self.prompt_tokens = 0
         self.output_tokens = 0
         self.calls = 0
@@ -51,6 +53,7 @@ class GenerationTracker:
                 "output_tokens": self.output_tokens,
                 "total_tokens": self.prompt_tokens + self.output_tokens,
                 "calls": self.calls,
+                "elapsed_s": time.monotonic() - self._started_at,
             }
 
 

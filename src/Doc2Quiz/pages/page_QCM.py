@@ -129,17 +129,21 @@ def render_loading_html(progress: dict | None = None) -> str:
     '''
 
 
+def _format_duration(seconds: float) -> str:
+    minutes, secs = divmod(int(round(seconds)), 60)
+    return f"{minutes} min {secs:02d} s" if minutes else f"{secs} s"
+
+
 def render_usage_html(usage: dict | None = None) -> str:
-    """Tokens consommés par le LLM pour la génération affichée."""
+    """Tokens consommés et durée de la génération affichée."""
     if not usage or not usage.get("calls"):
         return ""
-    calls = usage["calls"]
+    total = f"{usage['total_tokens']:,}".replace(",", " ")
+    duration = _format_duration(usage.get("elapsed_s", 0))
     return (
         '<p style="text-align:center;color:#666;font-size:.9rem;margin:0 0 12px 0;">'
-        f"🔢 {usage['total_tokens']:,} tokens consommés "
-        f"(entrée {usage['prompt_tokens']:,} · sortie {usage['output_tokens']:,}) · "
-        f"{calls} appel{'s' if calls > 1 else ''} au LLM</p>"
-    ).replace(",", " ")
+        f"{total} tokens consommés · {duration}</p>"
+    )
 
 
 def render_QCM(questions_state):
