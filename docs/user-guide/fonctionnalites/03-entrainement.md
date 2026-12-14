@@ -1,31 +1,35 @@
 # S'entraîner avec un QCM 🎯
 
-Le mode entraînement vous permet de répondre aux questions une par une et de consulter votre résultat à la fin.
+Le mode entraînement affiche une question à la fois. Pour chaque question, choisissez une réponse parmi les propositions, puis validez votre choix pour découvrir la correction.
+
+![Écran d'entraînement avec une question et sa correction](../assets/entrainement.png)
 
 ## Démarrer une session
 
-Vous pouvez lancer un entraînement :
+Vous pouvez démarrer un entraînement :
 
 - depuis le QCM que vous venez de préparer ;
 - depuis **Mon profil**, en sélectionnant un QCM enregistré puis **S'entraîner**.
 
 ## Répondre aux questions
 
-1. Lisez l'énoncé et choisissez une réponse.
-2. Cliquez sur **Valider mon choix** pour confirmer votre réponse.
-3. Consultez le retour affiché, puis utilisez le bouton de progression pour continuer.
-4. Répétez jusqu'à la dernière question.
+1. Lisez l'énoncé et sélectionnez une réponse.
+2. Cliquez sur **Valider mon choix**.
+3. Si votre réponse est correcte, l'écran vous le confirme. Si elle est fausse, une explication indique pourquoi et la bonne réponse est affichée.
+4. Cliquez sur **Question suivante** pour passer à la question suivante. Après la dernière question, cliquez sur **Voir mon résultat**.
 
-Après validation, la réponse est verrouillée : vous ne pouvez pas revenir en arrière pour la modifier. Prenez donc le temps de vérifier votre choix avant de le confirmer.
+Vous découvrez la correction de chaque question après avoir répondu. Une fois votre choix validé, il est verrouillé et vous ne pouvez pas revenir en arrière pour le modifier.
 
 ## Consulter votre résultat
 
-À la fin de la session, Doc2Quiz affiche votre résultat. Lorsque vous êtes connecté et que vous vous entraînez sur un QCM enregistré, la tentative apparaît dans l'historique de votre profil.
+À la fin de la session, Doc2Quiz affiche un récapitulatif et votre score.
 
-Vous pourrez sélectionner une tentative précédente pour retrouver le QCM et vous entraîner à nouveau. Pour consulter vos QCM et résultats, ouvrez [Mon profil](04-profil.md).
+Si vous êtes connecté et que vous vous entraînez sur un QCM enregistré dans votre profil, la tentative terminée est ajoutée à **Mes entraînements**. Sélectionnez une tentative dans cette section, puis cliquez sur **Se réentraîner** pour reprendre le QCM correspondant. Les résultats des séances non associées à un QCM enregistré ne sont pas ajoutés à cet historique.
+
+Pour retrouver vos QCM enregistrés et votre historique, consultez [Mon profil](04-profil.md).
 
 !!! tip "Astuce révision"
-    En cas d'erreur, prenez le temps de relire le retour associé à la question avant de relancer une session.
+    En cas d'erreur, relisez la correction avant de passer à la question suivante.
 
 ---
 

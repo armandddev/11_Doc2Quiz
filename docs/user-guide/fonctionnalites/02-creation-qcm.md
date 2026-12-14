@@ -62,6 +62,8 @@ Les formats d'export disponibles sont :
 
 ### Corriger un QCM en tant qu'enseignant
 
+![Zone de correction](../assets/correction.png)
+
 Après avoir choisi **Exporter / Enregistrer le QCM**, l'espace enseignant permet de revoir et de corriger les questions :
 
 1. Sélectionnez une question dans **Question à corriger** pour afficher son énoncé, ses options et la réponse proposée.
